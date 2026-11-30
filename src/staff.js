@@ -101,7 +101,7 @@ VIEWS.editor = () => {
   <label class="sw"><input type="checkbox" data-b="g:similarity" ${G.similarity ? 'checked' : ''}> كشف التشابه بين إجابات الطلاب في التقرير</label>
   </div><p class="small muted" style="margin-top:12px">تلميح: لإخفاء الإجابات الصحيحة حتى يُغلق الاختبار للجميع، اختر في «إظهار النتيجة»: بعد انتهاء الموعد للجميع. ولإضافة سؤال يُحل بخط اليد اختر نوع «حل بخط اليد».</p></section>
   <div class="col" id="qlist" style="gap:14px">${E.qs.map(qEditor).join('') || `<div class="card flat center muted">لم تُضف أسئلة بعد. اختر نوع السؤال بالأسفل، أو الصق أسئلتك دفعة واحدة.</div>`}</div>
-  <section class="card"><div class="row sp" style="margin-bottom:12px"><h3 style="margin:0">أضف سؤالًا</h3><div class="row"><button class="btn sm" data-a="pdfOpen">${ico('dl')} استيراد من PDF</button><button class="btn sm soft" data-a="bulkOpen">${ico('copy')} لصق سريع لعدة أسئلة</button><button class="btn sm acc" data-a="aiGenOpen">${ico('wand')} توليد بالذكاء الاصطناعي</button></div></div>
+  <section class="card"><div class="row sp" style="margin-bottom:12px"><h3 style="margin:0">أضف سؤالًا</h3><div class="row"><button class="btn sm" data-a="pdfOpen">${ico('dl')} استيراد من PDF أو صورة</button><button class="btn sm soft" data-a="bulkOpen">${ico('copy')} لصق سريع لعدة أسئلة</button><button class="btn sm acc" data-a="aiGenOpen">${ico('wand')} توليد بالذكاء الاصطناعي</button></div></div>
   <div class="types">${Object.entries(QT).map(([k, t]) => `<button class="type" data-a="addQ" data-t="${k}">${ico(k)}<b>${t.n}</b><small>${t.d}</small></button>`).join('')}</div></section>
   <div class="card row sp savebar"><span class="muted small">${E.dirty ? 'تعديلات غير محفوظة' : 'محفوظ'}</span><div class="row"><button class="btn ghost" data-a="edSave" data-s="draft">حفظ كمسودة</button>${isAdmin() ? `<button class="btn" data-a="edSave" data-s="published">${ico('send')} ${E.status === 'published' ? 'حفظ التعديلات' : 'نشر للطلاب'}</button>` : `<button class="btn acc" data-a="edSave" data-s="pending">${ico('shield')} إرسال للاعتماد</button>`}</div></div></div>`;
 };
@@ -194,7 +194,7 @@ A.edSave = async el => {
 
 /* ---------------- AI (Gemini) ---------------- */
 async function gemini(prompt, img, mime = 'image/jpeg') {
-  S.ai ||= await DB.get('settings', 'ai'); const ai = S.ai; if (!ai?.key) throw new Error('أضف مفتاح Gemini من الإعدادات أولًا');
+  S.ai ||= await DB.get('settings', 'ai'); const ai = S.ai; if (!ai?.key) throw new Error('هذه الميزة تحتاج مفتاح Gemini: أنشئه مجانًا من aistudio.google.com/apikey ثم الصقه في الإعدادات > الذكاء الاصطناعي');
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ai.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(ai.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, ...(img ? [{ inline_data: { mime_type: mime, data: img.split(',')[1] } }] : [])] }], generationConfig: { responseMimeType: 'application/json', temperature: .35 } }) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'خطأ من Gemini'); return JSON.parse(j.candidates[0].content.parts[0].text);
 }

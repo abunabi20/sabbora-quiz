@@ -104,9 +104,9 @@ function aiToQ(x) {
   return q;
 }
 
-A.pdfOpen = () => openModal(`<div class="row sp"><h2>${ico('dl', 'style="width:26px;vertical-align:middle"')} استيراد الأسئلة من PDF</h2><button class="btn ghost sm" data-a="close">إغلاق</button></div>
-  <p class="muted small" style="margin:8px 0 14px">ارفع ورقة الاختبار بصيغة PDF وسأستخرج منها الأسئلة بأنواعها والخيارات، وإن كانت الإجابات معلّمة في الملف (نجمة أو علامة صح أو سطر «الإجابة:») أحددها تلقائيًا. بعد الاستيراد راجع الأسئلة وحدد ما لم يُحدد.</p>
-  <label class="btn" style="cursor:pointer">${ico('dl')} اختر ملف PDF<input type="file" hidden accept="application/pdf,.pdf" data-c="pdfImp"></label>
+A.pdfOpen = () => openModal(`<div class="row sp"><h2>${ico('dl', 'style="width:26px;vertical-align:middle"')} استيراد الأسئلة من PDF أو صورة</h2><button class="btn ghost sm" data-a="close">إغلاق</button></div>
+  <p class="muted small" style="margin:8px 0 14px">ارفع ورقة الاختبار بصيغة PDF، أو صورة لها أو عدة صور (مثل تصوير ورقة الاختبار بالجوال)، وسأستخرج منها الأسئلة بأنواعها والخيارات، وإن كانت الإجابات معلّمة في الملف (نجمة أو علامة صح أو سطر «الإجابة:») أحددها تلقائيًا. بعد الاستيراد راجع الأسئلة وحدد ما لم يُحدد.</p>
+  <div class="row"><label class="btn" style="cursor:pointer">${ico('dl')} اختر ملف PDF<input type="file" hidden accept="application/pdf,.pdf" data-c="pdfImp"></label><label class="btn soft" style="cursor:pointer">${ico('img')} صورة أو صور الأسئلة<input type="file" hidden accept="image/*" multiple data-c="imgImp"></label></div>
   <p class="small" id="pdf-st" style="margin-top:12px;color:var(--brand);font-weight:600"></p>
   <div class="alert br small" style="margin-top:10px">${S.ai?.key || isAdmin() ? 'إذا أضفت مفتاح Gemini في الإعدادات يقرأ الذكاء الاصطناعي الملف كاملًا بدقة أعلى، ويفهم الجداول والصور والملفات الممسوحة ضوئيًا.' : 'الاستخراج يعمل مباشرة من نص الملف.'}</div>`);
 A.pdfImp = async el => {
@@ -132,4 +132,28 @@ A.pdfImp = async el => {
     const need = qs.filter(q => (q.type === 'mcq' && !q.choices.some(c => c.ok)) || (q.type === 'multi' && !q.choices.some(c => c.ok)) || (q.type === 'short' && !q.accepted.some(a => a.trim())) || q._unsure || (q.type === 'fill' && q.text.includes('[[؟]]'))).length;
     toast(`أُضيف ${qs.length} سؤال${need ? `، منها ${need} يحتاج تحديد الإجابة الصحيحة` : ''}`);
   } catch (e) { console.error(e); st('تعذرت قراءة الملف: ' + (e.message || e)); }
+};
+
+/* ---------- import questions from photos of an exam sheet ---------- */
+const IMG_PROMPT = `هذه صورة لورقة أسئلة باللغة العربية. استخرج كل الأسئلة الظاهرة بالترتيب كما هي دون تغيير صياغتها، وحدد نوع كل سؤال من: mcq, multi, tf, short, essay, fill (ضع الإجابة بين [[ ]] أو [[؟]] إن لم تعرفها), match, order, numeric, passage.
+إن كانت الإجابة الصحيحة معلّمة في الصورة فاستخدمها، وإلا فاقترح الإجابة الصحيحة. تجاهل الشعارات وبيانات الطالب والترويسة.
+أعد JSON فقط: {"questions":[{"type":"mcq","text":"...","points":1,"choices":[{"t":"...","ok":true}]},{"type":"tf","text":"...","answer":"true"},{"type":"short","text":"...","accepted":["..."]},{"type":"fill","text":"... [[الإجابة]] ..."},{"type":"match","text":"...","pairs":[{"l":"...","r":"..."}]},{"type":"order","text":"...","items":["..."]},{"type":"essay","text":"...","model":"..."},{"type":"passage","text":"..."}]}`;
+A.imgImp = async el => {
+  const files = [...el.files]; if (!files.length) return; const st = t => { const e = $('#pdf-st'); if (e) e.textContent = t; };
+  try {
+    S.ai ||= isAdmin() ? await DB.get('settings', 'ai').catch(() => null) : null; const qs = [];
+    for (const [i, f] of files.entries()) {
+      const img = await resizeImg(f, 2000); const tag = files.length > 1 ? ` (${i + 1} من ${files.length})` : '';
+      if (S.ai?.key) { st('يقرأ الذكاء الاصطناعي الصورة' + tag + '…'); const out = await gemini(IMG_PROMPT, img); qs.push(...(out.questions || []).map(aiToQ).filter(q => q.text.trim())); }
+      else {
+        st('تحميل قارئ النصوص' + tag + '…'); await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+        const r = await Tesseract.recognize(img, 'ara+eng', { logger: m => { if (m.status === 'recognizing text') st(`جارٍ قراءة الصورة${tag} ${Math.round(m.progress * 100)}%`); } });
+        qs.push(...parseExam(r.data.text));
+      }
+    }
+    if (!qs.length) return st('لم أتعرف على أسئلة في الصورة. تأكد أن الصورة واضحة ومستقيمة، أو أضف مفتاح Gemini لقراءة أدق');
+    S.ed.qs.push(...qs); closeModal(); edR();
+    const need = qs.filter(q => (['mcq', 'multi'].includes(q.type) && !q.choices.some(c => c.ok)) || (q.type === 'short' && !q.accepted.some(a => a.trim())) || q._unsure || (q.type === 'fill' && q.text.includes('[[؟]]'))).length;
+    toast(`أُضيف ${qs.length} سؤال من الصور${need ? `، منها ${need} يحتاج تحديد الإجابة الصحيحة` : ''}`);
+  } catch (e) { console.error(e); st('تعذرت قراءة الصورة: ' + (e.message || e)); }
 };
