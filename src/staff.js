@@ -58,6 +58,7 @@ function quizCard(q) {
    ${['published', 'closed'].includes(q.status) ? `<button class="btn sm" data-a="go" data-v="qreport" data-id="${q.id}" data-from="quizzes">${ico('chart')} النتائج</button>` : ''}
    ${canEdit ? `<button class="btn sm soft" data-a="editQuiz" data-id="${q.id}">${ico('edit')} تعديل</button>` : ''}
    <button class="btn sm ghost" data-a="previewQuiz" data-id="${q.id}">${ico('eye')} معاينة</button>
+   <button class="btn sm ghost" data-a="paperOpen" data-id="${q.id}" title="تنزيل ورقة الاختبار">${ico('print')} PDF</button>
    <button class="btn sm ghost" data-a="dupQuiz" data-id="${q.id}" title="نسخ">${ico('copy')}</button>
    ${isAdmin() && q.status === 'published' ? `<button class="btn sm ghost" data-a="closeQuiz" data-id="${q.id}">إغلاق</button>` : ''}
    ${isAdmin() && q.status === 'closed' ? `<button class="btn sm ghost" data-a="reopenQuiz" data-id="${q.id}">إعادة فتح</button>` : ''}
@@ -80,7 +81,7 @@ VIEWS.editor = () => {
   const dt = E.dueAt ? new Date(E.dueAt - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '';
   const ot = E.openAt ? new Date(E.openAt - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ''; const G = E.integrity; const nQ = E.qs.filter(q => q.type !== 'passage').length;
   const tot = sum(E.qs.map(q => q.type === 'passage' ? 0 : +q.points || 0));
-  return `<div class="top"><div class="t"><h1>${E.id ? 'تعديل الاختبار' : 'اختبار جديد'}</h1><p class="muted">${E.qs.filter(q => q.type !== 'passage').length} سؤال · ${tot} درجة</p></div><div class="row"><button class="btn ghost" data-a="nav" data-v="quizzes">${ico('back')} رجوع</button><button class="btn ghost" data-a="edPreview">${ico('eye')} معاينة</button></div></div>
+  return `<div class="top"><div class="t"><h1>${E.id ? 'تعديل الاختبار' : 'اختبار جديد'}</h1><p class="muted">${E.qs.filter(q => q.type !== 'passage').length} سؤال · ${tot} درجة</p></div><div class="row"><button class="btn ghost" data-a="nav" data-v="quizzes">${ico('back')} رجوع</button><button class="btn ghost" data-a="edPreview">${ico('eye')} معاينة</button><button class="btn ghost" data-a="paperOpen">${ico('print')} PDF</button></div></div>
   <div class="col" style="gap:18px">
   <section class="card"><div class="grid g2"><label class="f">عنوان الاختبار<input class="in" data-b="s:title" value="${esc(E.title)}" placeholder="مثال: اختبار الوحدة الثالثة"></label><label class="f">وصف أو تعليمات (اختياري)<input class="in" data-b="s:desc" value="${esc(E.desc)}" placeholder="اقرأ كل سؤال بعناية"></label></div>
   <div class="f" style="margin-top:14px"><span style="font-weight:500;font-size:14.5px">الفصول المستهدفة</span><div class="pick">${myClasses().map(c => `<label><input type="checkbox" data-c="edCls" value="${esc(c.id)}" ${E.classIds.includes(c.id) ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('')}</div></div>

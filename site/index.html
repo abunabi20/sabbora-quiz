@@ -293,6 +293,53 @@ td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowra
 .qtimer .bar i{transition:width .5s linear}
 .qtimg{max-width:100%;height:auto;display:block;pointer-events:none}
 .opt .qtimg{display:inline-block}
+/* exam paper */
+.paperwrap{overflow:hidden;background:var(--surface2);border-radius:14px;padding:2px}
+.paper{width:760px;transform-origin:top right;background:#fff;color:#2a1a22;font:15px/1.75 "Readex Pro",sans-serif;padding:26px 30px;direction:rtl}
+.paper .phd{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;border-bottom:2px solid #c2417a;padding-bottom:14px}
+.paper .phd>div{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.paper .pc1 b{font-family:"Reem Kufi";font-size:15px;color:#a3305f}
+.paper .pc2{align-items:center;text-align:center}
+.paper .pc3{align-items:flex-start}
+.paper .ptitle{font-family:"Reem Kufi";font-size:21px;color:#3b1429;line-height:1.3;max-width:280px}
+.paper .kbadge{background:#22895c;color:#fff;border-radius:99px;padding:1px 12px;font-size:12px}
+.paper .pst{display:flex;gap:18px;align-items:center;margin:14px 0 6px;font-size:14px;flex-wrap:nowrap}
+.paper .pst>span{display:flex;align-items:flex-end;gap:6px;flex:1}
+.paper .pst i{flex:1;border-bottom:1.5px dotted #b98aa0;height:18px}
+.paper .pst i.s{max-width:110px}
+.paper .pscore{flex:0 0 auto!important;border:1.5px solid #c2417a;border-radius:12px;padding:2px 10px;gap:8px!important;align-items:center!important}
+.paper .pscore b{width:40px;height:26px;border-left:1.5px solid #e8b4c9}
+.paper .pscore em{font-style:normal;font-weight:700;color:#a3305f}
+.paper .pins{background:#fdf1f6;border-radius:10px;padding:7px 12px;margin-top:10px;font-size:13.5px}
+.paper .pqs{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.paper .pq{padding:10px 12px 12px;border:1px solid #f1d7e2;border-radius:12px;break-inside:avoid;page-break-inside:avoid}
+.paper .ph{display:flex;gap:10px;align-items:flex-start}
+.paper .pn{flex:none;width:28px;height:28px;border-radius:50%;background:#c2417a;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.paper .ptx{flex:1;font-weight:600;padding-top:2px}
+.paper .pp{flex:none;font-size:11.5px;color:#a3305f;border:1px solid #efc6d7;border-radius:99px;padding:0 9px;margin-top:3px}
+.paper .phint{font-size:12px;color:#8c5f74;margin:4px 38px 0 0}
+.paper .pch{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin:8px 38px 0 0}
+.paper .pch.one{grid-template-columns:1fr}
+.paper .pch>div{display:flex;gap:8px;align-items:center}
+.paper .pch b{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #c2417a;display:grid;place-items:center;font-size:12.5px;color:#a3305f}
+.paper .pch .on b{background:#22895c;border-color:#22895c;color:#fff}.paper .pch .on{color:#22895c;font-weight:600}
+.paper .tfp{font-weight:700;color:#a3305f;white-space:pre}
+.paper .blank-l{display:inline-block;min-width:110px;border-bottom:1.5px dotted #b98aa0;margin:0 4px;text-align:center;color:#22895c}
+.paper .pl{margin:6px 38px 0 0}.paper .pl i{display:block;height:28px;border-bottom:1px dotted #c9a3b5}
+.paper .pk{margin:8px 38px 0 0;color:#22895c;font-weight:600;background:#eaf7f0;border-radius:8px;padding:4px 10px;font-size:14px}
+.paper .pmt{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:8px 38px 0 0}
+.paper .pmt>div{display:flex;flex-direction:column;gap:6px}
+.paper .pmt>div>div{display:flex;gap:8px;align-items:center}
+.paper .pmt b{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #c2417a;display:grid;place-items:center;font-size:12.5px;color:#a3305f}
+.paper .pmt .mk{color:#22895c;font-weight:700;min-width:30px}
+.paper .pord{margin:8px 38px 0 0;display:flex;flex-direction:column;gap:6px}
+.paper .pord>div{display:flex;gap:10px;align-items:center}
+.paper .pord .box{width:28px;height:24px;border:1.5px solid #c2417a;border-radius:6px;display:grid;place-items:center;color:#22895c;font-weight:700}
+.paper .ppass{background:#fff8ec;border-color:#f2d9a8}.paper .ppass .pt{font-weight:700;color:#a3305f;margin-bottom:4px}.paper .ppass p{white-space:pre-wrap;line-height:1.95}
+.paper .pimg{max-width:60%;max-height:220px;border-radius:8px;margin:8px 38px 0 0}
+.paper .pft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px;padding-top:12px;border-top:1px solid #f1d7e2;font-size:13.5px;color:#7a4a61}
+.paper .pft i{display:inline-block;width:140px;border-bottom:1px dotted #b98aa0}
+@media print{body.print-paper .ov{display:block}body.print-paper .modal{padding:0}body.print-paper .paperwrap{overflow:visible;height:auto!important;background:none}body.print-paper .paper{transform:none!important;width:100%;padding:0}body.print-paper .paper .pq{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -1026,6 +1073,7 @@ function quizCard(q) {
    ${['published', 'closed'].includes(q.status) ? `<button class="btn sm" data-a="go" data-v="qreport" data-id="${q.id}" data-from="quizzes">${ico('chart')} النتائج</button>` : ''}
    ${canEdit ? `<button class="btn sm soft" data-a="editQuiz" data-id="${q.id}">${ico('edit')} تعديل</button>` : ''}
    <button class="btn sm ghost" data-a="previewQuiz" data-id="${q.id}">${ico('eye')} معاينة</button>
+   <button class="btn sm ghost" data-a="paperOpen" data-id="${q.id}" title="تنزيل ورقة الاختبار">${ico('print')} PDF</button>
    <button class="btn sm ghost" data-a="dupQuiz" data-id="${q.id}" title="نسخ">${ico('copy')}</button>
    ${isAdmin() && q.status === 'published' ? `<button class="btn sm ghost" data-a="closeQuiz" data-id="${q.id}">إغلاق</button>` : ''}
    ${isAdmin() && q.status === 'closed' ? `<button class="btn sm ghost" data-a="reopenQuiz" data-id="${q.id}">إعادة فتح</button>` : ''}
@@ -1048,7 +1096,7 @@ VIEWS.editor = () => {
   const dt = E.dueAt ? new Date(E.dueAt - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '';
   const ot = E.openAt ? new Date(E.openAt - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ''; const G = E.integrity; const nQ = E.qs.filter(q => q.type !== 'passage').length;
   const tot = sum(E.qs.map(q => q.type === 'passage' ? 0 : +q.points || 0));
-  return `<div class="top"><div class="t"><h1>${E.id ? 'تعديل الاختبار' : 'اختبار جديد'}</h1><p class="muted">${E.qs.filter(q => q.type !== 'passage').length} سؤال · ${tot} درجة</p></div><div class="row"><button class="btn ghost" data-a="nav" data-v="quizzes">${ico('back')} رجوع</button><button class="btn ghost" data-a="edPreview">${ico('eye')} معاينة</button></div></div>
+  return `<div class="top"><div class="t"><h1>${E.id ? 'تعديل الاختبار' : 'اختبار جديد'}</h1><p class="muted">${E.qs.filter(q => q.type !== 'passage').length} سؤال · ${tot} درجة</p></div><div class="row"><button class="btn ghost" data-a="nav" data-v="quizzes">${ico('back')} رجوع</button><button class="btn ghost" data-a="edPreview">${ico('eye')} معاينة</button><button class="btn ghost" data-a="paperOpen">${ico('print')} PDF</button></div></div>
   <div class="col" style="gap:18px">
   <section class="card"><div class="grid g2"><label class="f">عنوان الاختبار<input class="in" data-b="s:title" value="${esc(E.title)}" placeholder="مثال: اختبار الوحدة الثالثة"></label><label class="f">وصف أو تعليمات (اختياري)<input class="in" data-b="s:desc" value="${esc(E.desc)}" placeholder="اقرأ كل سؤال بعناية"></label></div>
   <div class="f" style="margin-top:14px"><span style="font-weight:500;font-size:14.5px">الفصول المستهدفة</span><div class="pick">${myClasses().map(c => `<label><input type="checkbox" data-c="edCls" value="${esc(c.id)}" ${E.classIds.includes(c.id) ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('')}</div></div>
@@ -2237,6 +2285,86 @@ A.recKeep = async el => {
   await safe(async () => { await saveAudio(pid + '_final', R.blob, { uid: S.user.uid, taskId: t.id, kind: 'final', attempt: R.n, result: R.result }); const d = { finalScore: R.result.score, finalFillers: R.result.fillers, finalAttempt: R.n, needsRetry: mustImprove(t, R.result.score), teacherRequested: false, updatedAt: now() }; await DB.update('perf', pid, d); Object.assign(p, d); S.rec = { tid: t.id, phase: 'idle' }; render(); }, 'اعتُمد تسجيلك وأُرسل لمعلمك');
 };
 A.recDone = () => { S.rec = { tid: S.p.id, phase: 'idle' }; render(); };
+
+/* ================= printable exam paper (PDF) ================= */
+const AR_N = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const LET = 'أبجدهوزحطي';
+function paperQuiz(id) {
+  if (id) { const q = quizById(id); return { q, key: S.keys[q.id] }; }
+  const E = S.ed, parts = E.qs.map(splitQ);
+  return { q: { title: E.title || 'اختبار', desc: E.desc, classIds: E.classIds, duration: E.duration, questions: parts.map(p => p.pub), totalPoints: sum(parts.map(p => p.pub.points)), integrity: E.integrity }, key: { answers: Object.fromEntries(parts.map(p => [p.pub.id, p.key])) } };
+}
+function paperHTML(q, key, withKey) {
+  const lines = n => `<div class="pl">${'<i></i>'.repeat(n)}</div>`;
+  const ans = (x, txt) => withKey && txt ? `<div class="pk">الإجابة: ${esc(txt)}</div>` : '';
+  let n = 0;
+  const body = (q.questions || []).map(x => {
+    const k = key?.answers?.[x.id];
+    if (x.type === 'passage') return `<div class="pq ppass"><div class="pt">اقرأ النص الآتي ثم أجب عن الأسئلة التي تليه:</div><p>${esc(x.text)}</p></div>`;
+    n++; let inner = '';
+    const head = `<div class="ph"><span class="pn">${AR_N(n)}</span><div class="ptx">${x.type === 'fill' ? (x.parts || [x.text]).map((p, i, a) => esc(p) + (i < a.length - 1 ? '<span class="blank-l">' + (withKey ? esc((k?.blanks?.[i] || [])[0] || '') : '') + '</span>' : '')).join('') : esc(x.text)}${x.type === 'tf' ? ' <span class="tfp">(' + (withKey ? (k?.correct === 'true' ? ' ✓ ' : ' ✗ ') : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;') + ')</span>' : ''}</div><span class="pp">${AR_N(x.points)} ${x.points == 1 ? 'درجة' : 'درجات'}</span></div>`;
+    const img = x.img ? `<img src="${esc(x.img)}" class="pimg" alt="">` : '';
+    switch (x.type) {
+      case 'mcq': case 'multi': { const ok = x.type === 'mcq' ? [k?.correct] : (k?.correct || []); inner = `${x.type === 'multi' ? '<div class="phint">اختر كل الإجابات الصحيحة</div>' : ''}<div class="pch ${x.choices.some(c => c.t.length > 28) ? 'one' : ''}">${x.choices.map((c, j) => `<div class="${withKey && ok.includes(c.id) ? 'on' : ''}"><b>${LET[j]}</b>${esc(c.t)}</div>`).join('')}</div>`; break; }
+      case 'tf': break;
+      case 'short': inner = withKey ? ans(x, (k?.accepted || []).join(' / ')) : lines(1); break;
+      case 'numeric': inner = withKey ? ans(x, `${k?.value}${k?.tol ? ' ± ' + k.tol : ''} ${x.unit || ''}`) : lines(1); break;
+      case 'essay': inner = withKey ? ans(x, k?.model || (k?.keywords || []).join('، ')) : lines(Math.max(3, Math.min(7, Math.round((x.points || 3) * 1.2)))); break;
+      case 'photo': inner = withKey ? ans(x, k?.model) : lines(5); break;
+      case 'fill': break;
+      case 'match': inner = `<div class="pmt"><div>${x.left.map((l, j) => `<div><span class="mk">(${withKey ? LET[x.right.findIndex(r => r.id === k?.pairs?.[l.id])] || '' : '&nbsp;&nbsp;&nbsp;'})</span>${AR_N(j + 1)}- ${esc(l.t)}</div>`).join('')}</div><div>${x.right.map((r, j) => `<div><b>${LET[j]}</b>${esc(r.t)}</div>`).join('')}</div></div>`; break;
+      case 'order': inner = `<div class="pord">${x.items.map(it => `<div><span class="box">${withKey ? AR_N((k?.order || []).indexOf(it.id) + 1) : ''}</span>${esc(it.t)}</div>`).join('')}</div>`; break;
+    }
+    return `<div class="pq">${head}${img}${inner}</div>`;
+  }).join('');
+  const cls = (q.classIds || []).map(clsName).join('، ');
+  const g = q.integrity || {};
+  return `<div class="paper" id="paper">
+  <header class="phd"><div class="pc1"><b>${esc(S.settings.schoolName || 'المدرسة')}</b><span>المادة: لغتي</span><span>المعلمة: ${esc(S.settings.teacherName || S.me?.name || '')}</span></div>
+  <div class="pc2"><svg viewBox="0 0 60 60" width="46" height="46" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="none" stroke="#c2417a" stroke-width="1.5"/><circle cx="30" cy="30" r="22" fill="none" stroke="#e8b4c9" stroke-width="1"/><path d="M30 13l4.2 8.6 9.5 1.4-6.9 6.7 1.6 9.4L30 34.6l-8.4 4.5 1.6-9.4-6.9-6.7 9.5-1.4z" fill="#c2417a"/></svg><b class="ptitle">${esc(q.title)}</b>${withKey ? '<span class="kbadge">نموذج الإجابة</span>' : ''}</div>
+  <div class="pc3"><span>الفصل: ${esc(cls || '..........')}</span><span>الزمن: ${q.duration ? AR_N(q.duration) + ' دقيقة' : '..........'}</span><span>الدرجة الكلية: ${AR_N(q.totalPoints || 0)}</span></div></header>
+  ${withKey ? '' : `<div class="pst"><span>اسم الطالبة: <i></i></span><span>الفصل: <i class="s"></i></span><span class="pscore">الدرجة<b></b><em>${AR_N(q.totalPoints || 0)}</em></span></div>`}
+  ${q.desc ? `<div class="pins"><b>التعليمات:</b> ${esc(q.desc)}</div>` : ''}
+  ${g.drawCount ? `<div class="pins">بنك أسئلة: يُسحب لكل طالبة ${AR_N(g.drawCount)} سؤالًا عشوائيًا من ${AR_N(n)} في المنصة.</div>` : ''}
+  <div class="pqs">${body}</div>
+  <footer class="pft"><span>انتهت الأسئلة، مع تمنياتي لكنّ بالتوفيق</span><span>توقيع المعلمة: <i></i></span></footer></div>`;
+}
+A.paperOpen = el => {
+  const id = el.dataset.id || ''; S.paper = { id, key: false };
+  paperModal();
+};
+function paperModal() {
+  const { q, key } = paperQuiz(S.paper.id);
+  if (!(q.questions || []).length) return toast('أضف أسئلة أولًا');
+  openModal(`<div class="row sp noprint"><h2>${ico('print', 'style="width:24px;vertical-align:middle"')} ورقة الاختبار</h2><button class="btn ghost sm" data-a="close">إغلاق</button></div>
+  <div class="row noprint" style="margin:12px 0"><div class="tabs"><button class="${!S.paper.key ? 'on' : ''}" data-a="paperKey" data-k="0">ورقة الطالبة</button><button class="${S.paper.key ? 'on' : ''}" data-a="paperKey" data-k="1">نموذج الإجابة</button></div><span class="grow"></span><button class="btn" data-a="paperPDF">${ico('dl')} تنزيل PDF</button><button class="btn ghost" data-a="paperPrint">${ico('print')} طباعة</button></div>
+  <p class="small muted noprint" id="paper-st" style="margin-bottom:8px">معاينة الورقة كما ستظهر في الملف</p>
+  <div class="paperwrap">${paperHTML(q, key, S.paper.key)}</div>`, true);
+  const fit = () => { const w = $('.paperwrap'), p = $('#paper'); if (w && p) { const s = Math.min(1, (w.clientWidth - 4) / 760); p.style.transform = `scale(${s})`; w.style.height = (p.offsetHeight * s + 6) + 'px'; } };
+  requestAnimationFrame(fit); setTimeout(fit, 300);
+}
+A.paperKey = el => { S.paper.key = el.dataset.k === '1'; paperModal(); };
+A.paperPrint = () => { document.body.classList.add('print-paper'); try { window.print(); } catch { toast('الطباعة غير متاحة هنا'); } setTimeout(() => document.body.classList.remove('print-paper'), 800); };
+A.paperPDF = async el => {
+  const st = $('#paper-st'); el.disabled = true; st.textContent = 'جارٍ تجهيز الملف…';
+  try {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+    const { q } = paperQuiz(S.paper.id); const src = $('#paper');
+    const clone = src.cloneNode(true); clone.style.transform = 'none'; clone.style.position = 'fixed'; clone.style.left = '-10000px'; clone.style.top = '0'; document.body.appendChild(clone);
+    const name = (q.title || 'اختبار').replace(/[\\/:*?"<>|]/g, '') + (S.paper.key ? ' - نموذج الإجابة' : '') + '.pdf';
+    await html2pdf().set({ margin: [16, 13, 16, 13], filename: name, image: { type: 'jpeg', quality: .96 }, html2canvas: { scale: 2.2, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['.pq', '.phd', '.pst', '.pft'] } }).from(clone).toPdf().get('pdf').then(pdf => {
+      const N = pdf.internal.getNumberOfPages(), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
+      for (let i = 1; i <= N; i++) {
+        pdf.setPage(i); pdf.setDrawColor(194, 65, 122); pdf.setLineWidth(.6); pdf.roundedRect(7, 7, W - 14, H - 14, 4, 4);
+        pdf.setDrawColor(236, 190, 210); pdf.setLineWidth(.25); pdf.roundedRect(9, 9, W - 18, H - 18, 3, 3);
+        pdf.setFillColor(194, 65, 122); [[7, 7], [W - 7, 7], [7, H - 7], [W - 7, H - 7]].forEach(([x, y]) => pdf.circle(x, y, 1.1, 'F'));
+        pdf.setFontSize(9); pdf.setTextColor(160, 90, 120); pdf.text(`${i} / ${N}`, W / 2, H - 10.5, { align: 'center' });
+      }
+    }).save();
+    clone.remove(); st.textContent = 'تم تنزيل الملف';
+  } catch (e) { console.error(e); st.textContent = 'تعذر إنشاء الملف، استخدم زر الطباعة ثم اختر «حفظ كـ PDF»'; }
+  el.disabled = false;
+};
 
 /* ---------------- demo data (preview mode only) ---------------- */
 async function seedDemo() {
