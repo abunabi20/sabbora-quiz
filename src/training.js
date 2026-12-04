@@ -103,7 +103,7 @@ A.prPick = el => { S.pr.pick = el.dataset.v; prR(); };
 A.prCheck = () => { const P = S.pr, l = lessonById(P.lid), q = l.practice[P.order[P.i]]; P.phase = 'fb'; const tg = q.tag || 'عام'; (P.tags[tg] ||= [0, 0])[1]++; if (P.pick === q.correct) P.tags[tg][0]++; if (P.pick === q.correct) { P.correct++; beep('ok'); } else { P.wrongIds.push(q.id); beep('bad'); } prR(); };
 A.prNext = async () => {
   const P = S.pr, l = lessonById(P.lid); if (P.i < P.order.length - 1) { P.i++; P.phase = 'q'; P.pick = null; return prR(); }
-  P.phase = 'end'; const sc = pct(P.correct, P.order.length); beep('end'); if (sc >= 80) setTimeout(confetti, 200); prR();
+  P.phase = 'end'; const sc = pct(P.correct, P.order.length); if (sc === 100) setTimeout(() => fireworks('علامة كاملة!', `أتقنتِ تدريب «${l.title}» دون أي خطأ`), 200); else { beep('end'); if (sc >= 80) setTimeout(confetti, 200); } prR();
   if (isStaff() || P.review) { if (P.review && !isStaff()) { const p = myPrac(l.id); if (p) { const d = { wrong: (p.wrong || []).filter(id => P.wrongIds.includes(id)), updatedAt: now() }; DB.update('practice', p.id, d).catch(() => { }); Object.assign(p, d); } } return; }
   const pid = l.id + '_' + S.user.uid, p = myPrac(l.id);
   const d = { lessonId: l.id, uid: S.user.uid, name: S.me.name, classId: S.me.classId || '', best: Math.max(p?.best || 0, sc), last: sc, attempts: (p?.attempts || 0) + 1, firstScore: p?.firstScore ?? sc, wrong: P.wrongIds, missed: [...new Set([...(p?.missed || []), ...P.wrongIds])], tags: P.tags, firstAt: p?.firstAt || now(), updatedAt: now(), doneAt: sc >= (l.passPct || 80) ? (p?.doneAt || now()) : (p?.doneAt || 0) };

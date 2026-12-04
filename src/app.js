@@ -32,6 +32,39 @@ function askText(title, label, val = '', multi) {
   });
 }
 async function safe(fn, okMsg) { try { const r = await fn(); okMsg && toast(okMsg); return r; } catch (e) { console.error(e); toast(e.code === 'permission-denied' ? 'لا تملك صلاحية لهذا الإجراء' : 'تعذر الحفظ: ' + (e.message || e.code || '')); } }
+/* احتفال الدرجة الكاملة: ألعاب نارية وتصفيق */
+let celebCtx;
+function applause(sec = 5) {
+  try {
+    celebCtx ||= new (window.AudioContext || window.webkitAudioContext)(); const C = celebCtx; if (C.state !== 'running') C.resume();
+    const t0 = C.currentTime + .05, len = Math.floor(C.sampleRate * .03), nb = C.createBuffer(1, len, C.sampleRate), d = nb.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const master = C.createGain(); master.gain.setValueAtTime(0, t0); master.gain.linearRampToValueAtTime(.9, t0 + .6); master.gain.setValueAtTime(.9, t0 + sec - 1.6); master.gain.linearRampToValueAtTime(0, t0 + sec); master.connect(C.destination);
+    for (let p = 0; p < 26; p++) { const rate = 3.2 + Math.random() * 2.2, ph = Math.random() / rate, f = 900 + Math.random() * 1500;
+      for (let t = ph; t < sec; t += 1 / rate * (0.85 + Math.random() * .3)) { const src = C.createBufferSource(); src.buffer = nb; src.playbackRate.value = .8 + Math.random() * .5; const bp = C.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = .9; const g = C.createGain(); g.gain.value = .07 + Math.random() * .1; src.connect(bp).connect(g).connect(master); src.start(t0 + t); } }
+    for (let k = 0; k < 7; k++) { const t = t0 + .15 + k * .7 + Math.random() * .3; const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .35); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g).connect(C.destination); o.start(t); o.stop(t + .45); }
+    return C.state === 'running';
+  } catch { return false; }
+}
+function fireworks(title = 'درجة كاملة!', sub = '') {
+  $('.fw-wrap')?.remove(); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const w = document.createElement('div'); w.className = 'fw-wrap'; w.innerHTML = `<canvas></canvas><div class="fw-msg"><div class="fw-star">★</div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}<div class="row" style="justify-content:center;gap:8px;margin-top:14px"><button class="btn gold" id="fw-snd">${ico('vol')} صوت التصفيق</button><button class="btn" id="fw-x">رائع، شكرًا</button></div></div>`;
+  document.body.appendChild(w); const c = w.querySelector('canvas'), x = c.getContext('2d'); const fit = () => { c.width = innerWidth; c.height = innerHeight; }; fit(); addEventListener('resize', fit);
+  const cols = ['#ffd54a', '#ff5fa2', '#7ee0ff', '#b48bff', '#ffffff', '#ff8a3d', '#6effb0'], P = [], R = []; let end = performance.now() + (reduce ? 1500 : 7000), raf;
+  const launch = () => R.push({ x: c.width * (.15 + Math.random() * .7), y: c.height, vx: -1 + Math.random() * 2, vy: -(c.height * .012 + Math.random() * 5), col: cols[Math.floor(Math.random() * cols.length)] });
+  const burst = r => { const n = 70 + Math.random() * 40, ring = Math.random() < .35; for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, sp = ring ? 4.5 : 1 + Math.random() * 5; P.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 60 + Math.random() * 40, col: Math.random() < .2 ? '#fff' : r.col }); } };
+  let last = 0; const step = now => { x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'lighter';
+    if (now < end && now - last > 260 + Math.random() * 300) { launch(); if (Math.random() < .5) launch(); last = now; }
+    for (let i = R.length - 1; i >= 0; i--) { const r = R[i]; r.x += r.vx; r.y += r.vy; r.vy += .12; x.fillStyle = r.col; x.beginPath(); x.arc(r.x, r.y, 2.6, 0, 7); x.fill(); if (r.vy >= -1) { burst(r); R.splice(i, 1); } }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.vy = p.vy * .985 + .05; p.life--; x.globalAlpha = Math.max(0, p.life / 90); x.fillStyle = p.col; x.beginPath(); x.arc(p.x, p.y, 2.2, 0, 7); x.fill(); x.globalAlpha = 1; if (p.life <= 0) P.splice(i, 1); }
+    if (now < end || P.length || R.length) raf = requestAnimationFrame(step); };
+  if (!reduce) raf = requestAnimationFrame(step); else confetti();
+  const close = () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); w.classList.add('out'); setTimeout(() => w.remove(), 400); };
+  w.querySelector('#fw-x').onclick = close; w.querySelector('#fw-snd').onclick = () => applause(5);
+  if (applause(5)) w.querySelector('#fw-snd').textContent = '👏 تصفيق مرة أخرى';
+  setTimeout(() => { if (document.body.contains(w)) w.querySelector('.fw-msg').classList.add('pulse'); }, 900);
+}
+A.celebrate = el => fireworks(el.dataset.t || 'درجة كاملة!', el.dataset.s || '');
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c); const x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
