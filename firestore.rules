@@ -138,10 +138,16 @@ service cloud.firestore {
         && quiz(request.resource.data.quizId).status == 'published'
         && me().classId in quiz(request.resource.data.quizId).pubClasses
         && request.resource.data.ownerId == quiz(request.resource.data.quizId).createdBy
-        && (quiz(request.resource.data.quizId).dueAt == 0 || request.time.toMillis() < quiz(request.resource.data.quizId).dueAt + 300000)
+        && (quiz(request.resource.data.quizId).dueAt == 0 || request.time.toMillis() < quiz(request.resource.data.quizId).dueAt + 300000
+            || request.time.toMillis() < quiz(request.resource.data.quizId).get('ext', {}).get(request.auth.uid, 0) + 300000)
         && (!('openAt' in quiz(request.resource.data.quizId)) || quiz(request.resource.data.quizId).openAt == 0 || request.time.toMillis() >= quiz(request.resource.data.quizId).openAt);
       allow update: if false;
       allow delete: if isAdmin();
+    }
+
+    // سجل المحاولات الملغاة عند السماح بإعادة الاختبار
+    match /retakes/{rid} {
+      allow read, write: if isAdmin();
     }
 
     match /reviews/{sid} {

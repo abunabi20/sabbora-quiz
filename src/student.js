@@ -2,7 +2,7 @@
 const mySub = qid => S.subs.find(s => s.quizId === qid && s.uid === S.user.uid);
 const myEval = s => { const q = quizById(s.quizId); if (!q) return null; const k = S.keys[q.id]; if (!k) return { hidden: true, q }; return { q, ev: evalSub(q, k, s, S.reviews[s.id]) }; };
 VIEWS.sdash = () => {
-  const open = S.quizzes.filter(q => q.status === 'published' && !mySub(q.id) && (!q.dueAt || q.dueAt > now()));
+  const open = S.quizzes.filter(q => q.status === 'published' && !mySub(q.id) && (!effDue(q) || effDue(q) > now()));
   const done = S.subs.map(myEval).filter(x => x && !x.hidden); const av = avg(done.map(d => d.ev.pct)); const best = Math.max(0, ...done.map(d => d.ev.pct));
   const certs = S.msgs.filter(m => m.kind === 'cert' && m.to === S.user.uid); const ann = S.msgs.filter(m => m.kind === 'msg' && m.from !== S.user.uid).slice(0, 3);
   return `<div class="col" style="gap:20px"><section class="hero"><div class="col" style="gap:10px"><span style="opacity:.85">${esc(clsName(S.me.classId))}</span><h1>أهلًا ${esc(S.me.name.split(' ')[0])}</h1><p>${open.length ? `لديك ${open.length} اختبار بانتظارك` : 'لا توجد اختبارات جديدة الآن، أحسنت!'}</p>${open[0] ? `<button class="btn gold" style="align-self:flex-start" data-a="startQuiz" data-id="${open[0].id}">${ico('quiz')} ابدأ «${esc(open[0].title)}»</button>` : ''}</div>${ART}</section>
@@ -55,7 +55,8 @@ function renderQ(q, a, i, preview, seed = 1) {
 }
 
 /* ---------------- taking a quiz ---------------- */
-const takeKey = qid => 'qz_take_' + qid + '_' + S.user.uid;
+const takeKey = qid => { const n = (quizById(qid)?.retake || {})[S.user.uid] || 0; return 'qz_take_' + qid + '_' + S.user.uid + (n ? '_r' + n : ''); };
+const effDue = q => { if (!q?.dueAt) return 0; const x = (q.ext || {})[S.user?.uid] || 0; return Math.max(q.dueAt, x); };
 const integ = q => q.integrity || {};
 function integrityNotes(q) {
   const g = integ(q), n = [];
@@ -70,6 +71,7 @@ function integrityNotes(q) {
 A.startQuiz = async el => {
   const q = quizById(el.dataset.id); if (mySub(q.id)) return go('result', { id: q.id });
   if (q.openAt && q.openAt > now()) return toast('يبدأ الاختبار ' + fmtDT(q.openAt));
+  if (effDue(q) && effDue(q) < now()) return toast('انتهى وقت هذا الاختبار');
   const saved = store.get(takeKey(q.id), null); const notes = integrityNotes(q);
   if (!saved) { if (!await ask(`بدء «${q.title}»؟`, `${integ(q).drawCount || q.questions.filter(x => x.type !== 'passage').length} سؤال${q.duration ? ` ومدة ${q.duration} دقيقة تبدأ الآن ولا تتوقف` : ''}. لديك محاولة واحدة.${notes.length ? `<ul style="margin:10px 0 0;padding-inline-start:20px;line-height:1.9;color:var(--accent)">${notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`, 'ابدأ')) return; }
   const t = saved && saved.order ? saved : { qid: q.id, ans: {}, start: now(), seed: Math.floor(Math.random() * 1e6), idx: 0, maxIdx: 0, qStart: now(), leaves: 0, awayMs: 0, pastes: 0, pasteSus: 0 };
@@ -99,13 +101,13 @@ const fsH = () => { if (S.take && integ(S.take.quiz).fullscreen && !document.ful
 const blockEv = e => { if (!S.take || !integ(S.take.quiz).noCopy) return; if (e.target.closest?.('#ov-root')) return; e.preventDefault(); if (e.type === 'paste') { S.take.pastes = (S.take.pastes || 0) + 1; saveTake(); toast('اللصق غير مسموح في هذا الاختبار'); } };
 function integrityOn() { const g = integ(S.take.quiz); integrityOff(); if (g.trackFocus) { document.addEventListener('visibilitychange', visH); window.addEventListener('blur', onAway); window.addEventListener('focus', onBack); document.addEventListener('fullscreenchange', fsH); } ['copy', 'cut', 'paste', 'contextmenu'].forEach(ev => document.addEventListener(ev, blockEv)); }
 function integrityOff() { document.removeEventListener('visibilitychange', visH); window.removeEventListener('blur', onAway); window.removeEventListener('focus', onBack); document.removeEventListener('fullscreenchange', fsH); ['copy', 'cut', 'paste', 'contextmenu'].forEach(ev => document.removeEventListener(ev, blockEv)); awaySince = 0; }
-let tmr; function startTimer() { clearInterval(tmr); const t = S.take; const qt = +integ(t.quiz).qTime || 0; if (!t.quiz.duration && !t.quiz.dueAt && !qt) return;
+let tmr; function startTimer() { clearInterval(tmr); const t = S.take; const qt = +integ(t.quiz).qTime || 0; if (!t.quiz.duration && !effDue(t.quiz) && !qt) return;
   tmr = setInterval(() => { const t = S.take; if (!t) return clearInterval(tmr); const left = timeLeft(); const el = $('#tmr'); if (el && isFinite(left)) { el.querySelector('b').textContent = fmtLeft(left); el.classList.toggle('low', left < 60000); }
     if (left <= 0) { clearInterval(tmr); toast('انتهى الوقت، يتم تسليم إجاباتك'); submitTake(true); return; }
     if (qt) { const ql = qt * 1000 - (now() - (t.qStart || now())); const qe = $('#qtmr'); if (qe) { qe.querySelector('b').textContent = Math.max(0, Math.ceil(ql / 1000)); qe.classList.toggle('low', ql < 10000); qe.querySelector('i').style.width = Math.max(0, ql / (qt * 10)) + '%'; }
       if (ql <= 0 && !$('#ov-root').innerHTML) { if (t.idx < t.order.length - 1) { nextQ(); } else { clearInterval(tmr); toast('انتهى وقت السؤال الأخير، يتم التسليم'); submitTake(true); } } } }, 500); }
 function nextQ() { const t = S.take; t.idx = Math.min(t.order.length - 1, t.idx + 1); t.maxIdx = Math.max(t.maxIdx || 0, t.idx); t.qStart = now(); saveTake(); tRender(); scrollTo(0, 0); }
-const timeLeft = () => { const t = S.take; const ends = [t.quiz.duration ? t.start + t.quiz.duration * 6e4 : Infinity, t.quiz.dueAt || Infinity]; return Math.min(...ends) - now(); };
+const timeLeft = () => { const t = S.take; const ends = [t.quiz.duration ? t.start + t.quiz.duration * 6e4 : Infinity, effDue(t.quiz) || Infinity]; return Math.min(...ends) - now(); };
 const fmtLeft = ms => { if (!isFinite(ms)) return ''; ms = Math.max(0, ms); const s = Math.floor(ms / 1000); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
 const answered = (q, a) => q.type === 'passage' || (a != null && a !== '' && !(Array.isArray(a) && !a.length) && !(typeof a === 'object' && !Array.isArray(a) && !Object.values(a).some(v => String(v ?? '').trim())));
 function viewTake() {
