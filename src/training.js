@@ -29,7 +29,7 @@ A.partPick = el => { $$(`.pw[data-b="${el.dataset.b}"]`).forEach(x => x.classLis
 function tabsHTML(b, bi) {
   const cur = S.ltab?.[bi] || 0; const it = b.items[cur] || {}; const tones = ['br', 'ok', 'acc', 'gold'];
   return `<div class="card lb"><h3>${esc(b.title || 'الأنواع والأحكام')}</h3><div class="ltabs" role="tablist">${b.items.map((x, i) => `<button role="tab" class="${i === cur ? 'on' : ''}" data-a="lTab" data-b="${bi}" data-i="${i}">${esc(x.name)}</button>`).join('')}</div>
-  <div class="grid g2 ltp"><div class="col" style="gap:8px">${it.badge ? `<span class="chip ${tones[cur % 4]}" style="align-self:flex-start">${esc(it.badge)}</span>` : ''}<h3 style="margin:0">${esc(it.name || '')}</h3><p>${esc(it.rule || '')}</p></div>
+  <div class="grid g2 ltp"><div class="col" style="gap:8px">${it.badge ? `<span class="chip ${tones[cur % 4]}" style="align-self:flex-start">${esc(it.badge)}</span>` : ''}<h3 style="margin:0">${esc(it.name || '')}</h3><p style="white-space:pre-wrap;line-height:1.9">${esc(it.rule || '')}</p></div>
   <div class="lex"><span class="small muted">مثال مُعرَب</span><div class="row" style="flex-wrap:nowrap"><b class="disp" style="font-size:22px">${esc(it.example || '')}</b>${it.example ? sayBtn(it.example) : ''}</div><p class="small">${esc(it.irab || '')}</p></div></div></div>`;
 }
 A.lTab = el => { S.ltab ||= {}; S.ltab[el.dataset.b] = +el.dataset.i; const y = scrollY; render(); scrollTo(0, y); };
@@ -120,7 +120,7 @@ A.boardRefresh = () => { S.board = null; prR(); };
 /* ================= teacher: lessons list, editor, stats ================= */
 VIEWS.lessons = () => {
   const list = [...(S.lessons || [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return `<div class="top"><div class="t"><h1>التدريب</h1><p class="muted">دروس تفاعلية للتعلّم والتدريب الحر، منفصلة عن الاختبارات ودرجاتها</p></div>${isAdmin() ? `<div class="row"><button class="btn" data-a="lessonNew">${ico('plus')} درس جديد</button><button class="btn soft" data-a="lessonTpl">${ico('spark')} درس جاهز: المستثنى</button><button class="btn acc" data-a="lessonAIOpen">${ico('wand')} توليد درس بالذكاء</button></div>` : ''}</div>
+  return `<div class="top"><div class="t"><h1>التدريب</h1><p class="muted">دروس تفاعلية للتعلّم والتدريب الحر، منفصلة عن الاختبارات ودرجاتها</p></div>${isAdmin() ? `<div class="row"><button class="btn" data-a="lessonNew">${ico('plus')} درس جديد</button><button class="btn soft" data-a="lessonTplPick">${ico('spark')} دروس جاهزة</button><button class="btn acc" data-a="lessonAIOpen">${ico('wand')} توليد درس بالذكاء</button></div>` : ''}</div>
   ${list.length ? `<div class="grid g2">${list.map(l => { const ps = (S.pracs || []).filter(p => p.lessonId === l.id), aud = lessonAud(l); return `<article class="qcard" style="--c:${colorOf(l.id)}"><div class="row sp"><h3>${esc(l.title)}</h3>${l.status === 'published' ? '<span class="chip ok">منشور</span>' : '<span class="chip">مسودة</span>'}</div><p class="small muted">${esc(l.subtitle || '')}</p>
   <div class="row small muted"><span>${l.blocks.length} أقسام</span><span>${(l.practice || []).length} سؤال</span>${(l.classIds || []).map(c => `<span class="chip br">${esc(clsName(c))}</span>`).join('')}</div>
   <div><div class="row sp small"><span>تدرّبت ${ps.length} من ${aud.length}</span><b>${r1(avg(ps.map(p => p.best)))}%</b></div><div class="bar" style="margin-top:6px"><i style="width:${pct(ps.length, aud.length)}%"></i></div></div>
@@ -130,7 +130,8 @@ const newLesson = () => ({ title: '', subtitle: '', grade: '', badgeWord: '', cl
 A.lessonNew = () => { S.le = newLesson(); go('lessonEd'); };
 A.lessonEdit = el => { S.le = clone(lessonById(el.dataset.id)); go('lessonEd'); };
 A.lessonDel = async el => { const l = lessonById(el.dataset.id); if (await ask('حذف الدرس؟', esc(l.title), 'حذف', true)) safe(async () => { await DB.del('lessons', l.id); await reload(); }, 'تم الحذف'); };
-A.lessonTpl = () => { S.le = { ...newLesson(), ...clone(TPL_ISTITHNA) }; go('lessonEd'); toast('هذا درس جاهز، راجعيه واختاري الفصول ثم انشريه'); };
+A.lessonTplPick = () => openModal(`<h2>${ico('spark', 'style="width:24px;vertical-align:middle"')} دروس جاهزة</h2><p class="muted small" style="margin:8px 0 14px">اختاري الدرس، ثم راجعيه في المحرر وحددي الفصول وانشريه</p><div class="col" style="gap:10px">${Object.entries(LESSON_TPLS).map(([k, t]) => `<button class="item" style="cursor:pointer;text-align:start" data-a="lessonTpl" data-k="${k}"><span class="qnum" style="background:${colorOf(k)}">${esc(t.badgeWord)}</span><div class="grow"><b>${esc(t.title)}</b><div class="small muted">${esc(t.subtitle)} · ${t.practice.length} سؤال</div></div></button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-a="close">إغلاق</button></div>`, true);
+A.lessonTpl = el => { closeModal(); S.le = { ...newLesson(), ...clone(LESSON_TPLS[el.dataset.k || 'istithna']) }; go('lessonEd'); toast('هذا درس جاهز، راجعيه واختاري الفصول ثم انشريه'); };
 A.lessonStats = el => {
   const l = lessonById(el.dataset.id), ps = (S.pracs || []).filter(p => p.lessonId === l.id), aud = lessonAud(l);
   const miss = l.practice.map(q => ({ q, n: ps.filter(p => (p.missed || []).includes(q.id)).length })).sort((a, b) => b.n - a.n).filter(x => x.n);
@@ -276,3 +277,40 @@ const TPL_ISTITHNA = {
     { id: 'p11', type: 'tf', tag: 'الأنواع', text: 'في الاستثناء المفرّغ تكون الجملة مثبتة.', correct: 'false', explain: 'خطأ، الاستثناء المفرّغ لا يكون إلا في جملة منفية.' },
     { id: 'p12', type: 'mcq', tag: 'غير وسوى', text: 'إعراب «سوى» في الجملة:', example: 'ما جاءَ سوى خالدٍ.', choices: [{ id: 'a', t: 'مستثنى منصوب' }, { id: 'b', t: 'فاعل مرفوع بضمة مقدّرة' }, { id: 'c', t: 'حرف استثناء' }], correct: 'b', explain: 'الاستثناء مفرّغ، و«سوى» في موقع الفاعل، فهي مرفوعة بضمة مقدّرة على الألف للتعذّر.' }]
 };
+
+/* ---------- ready-made original lesson: النواسخ ---------- */
+const TPL_NAWASIKH = {
+  title: 'النواسخ', subtitle: 'كيف تُغيّر كلمةٌ واحدةٌ إعرابَ الجملة الاسمية؟', grade: 'لغتي، الصف الثالث المتوسط', badgeWord: 'إنّ', passPct: 80,
+  blocks: [
+    { type: 'rule', title: 'ما النواسخ؟', text: 'النواسخ كلمات تدخل على الجملة الاسمية (المبتدأ والخبر) فتنسخ حكمها، أي تُغيّر إعرابها.\nوهي ثلاث مجموعات: كان وأخواتها، وإنّ وأخواتها، وظنّ وأخواتها.' },
+    { type: 'parts', title: 'تعرّفي على أركان الجملة المنسوخة', intro: 'الجملة الأصلية: الجوُّ جميلٌ. اضغطي على كل كلمة ملوّنة بعد دخول الناسخ.', sentence: '[[كانَ|الفعل الناسخ|فعل ماضٍ ناقص من أخوات كان، يرفع المبتدأ وينصب الخبر.]] [[الجوُّ|اسم كان|مرفوع وعلامة رفعه الضمة، وكان في الأصل مبتدأ.]] [[جميلًا|خبر كان|منصوب وعلامة نصبه الفتحة، وكان في الأصل خبرًا مرفوعًا.]].' },
+    { type: 'tabs', title: 'مجموعات النواسخ وعملها', items: [
+      { name: 'كان وأخواتها', badge: 'ترفع الاسم وتنصب الخبر', rule: 'أفعال ناقصة ترفع المبتدأ ويُسمّى اسمها، وتنصب الخبر ويُسمّى خبرها.\nأخواتها: أصبح، أضحى، أمسى، ظلّ، بات، صار، ليس، ما زال، ما برح، ما فتئ، ما انفكّ، ما دام.', example: 'أصبحَ الطقسُ باردًا.', irab: 'الطقسُ: اسم أصبح مرفوع وعلامة رفعه الضمة. باردًا: خبر أصبح منصوب وعلامة نصبه الفتحة.' },
+      { name: 'إنّ وأخواتها', badge: 'تنصب الاسم وترفع الخبر', rule: 'حروف تنصب المبتدأ ويُسمّى اسمها، وترفع الخبر ويُسمّى خبرها.\nوهي: إنّ، أنّ، كأنّ، لكنّ، ليت، لعلّ.', example: 'إنّ العلمَ نورٌ.', irab: 'العلمَ: اسم إنّ منصوب وعلامة نصبه الفتحة. نورٌ: خبر إنّ مرفوع وعلامة رفعه الضمة.' },
+      { name: 'ظنّ وأخواتها', badge: 'تنصب الاثنين مفعولين', rule: 'أفعال تدخل على المبتدأ والخبر فتنصبهما، ويُسمّى الأول مفعولًا به أول والثاني مفعولًا به ثانيًا.\nمنها: ظنّ، حسب، خال، زعم، علم، رأى، وجد، جعل، صيّر.', example: 'حسبتُ الامتحانَ سهلًا.', irab: 'الامتحانَ: مفعول به أول منصوب. سهلًا: مفعول به ثانٍ منصوب وعلامة نصبه الفتحة.' }] },
+    { type: 'note', title: 'معاني إنّ وأخواتها', text: 'إنّ وأنّ: للتوكيد، مثل: إنّ الصبرَ مفتاحُ الفرج.\nكأنّ: للتشبيه، مثل: كأنّ القمرَ مصباحٌ.\nلكنّ: للاستدراك، مثل: الطريقُ طويلٌ لكنّ الرفقةَ ممتعةٌ.\nليت: للتمني (غالبًا لما يصعب حصوله)، مثل: ليتَ الأيامَ تعودُ.\nلعلّ: للترجي (لما يُرجى حصوله)، مثل: لعلّ الفرجَ قريبٌ.' },
+    { type: 'tree', title: 'خريطة تحديد الناسخ وعمله', intro: 'أجيبي عن الأسئلة بالترتيب لتعرفي إعراب الاسمين.', root: { q: 'هل الناسخ حرف؟', yesLabel: 'نعم، حرف ناسخ', noLabel: 'لا، فعل ناسخ', yes: { result: 'إنّ وأخواتها', rule: 'تنصب الاسم وترفع الخبر', example: 'لعلّ النجاحَ قريبٌ.' }, no: { q: 'هل ينصب الاسمين كليهما؟', yes: { result: 'ظنّ وأخواتها', rule: 'تنصبهما مفعولين: أول وثانٍ', example: 'وجدتُ الكتابَ مفيدًا.' }, no: { result: 'كان وأخواتها', rule: 'ترفع الاسم وتنصب الخبر', example: 'ظلّ الجوُّ معتدلًا.' } } } },
+    { type: 'cards', title: 'تدرّبي على الإعراب', items: [
+      { sentence: 'صارَ الماءُ ثلجًا.', word: 'ثلجًا', answer: 'خبر صار منصوب وعلامة نصبه الفتحة الظاهرة.' },
+      { sentence: 'ليتَ الشبابَ يعودُ.', word: 'الشبابَ', answer: 'اسم ليت منصوب وعلامة نصبه الفتحة، وجملة «يعود» في محل رفع خبر ليت.' },
+      { sentence: 'إنّ الصدقَ منجاةٌ.', word: 'منجاةٌ', answer: 'خبر إنّ مرفوع وعلامة رفعه الضمة الظاهرة.' },
+      { sentence: 'كانَ المعلمونَ حاضرينَ.', word: 'حاضرينَ', answer: 'خبر كان منصوب وعلامة نصبه الياء لأنه جمع مذكر سالم.' },
+      { sentence: 'لعلّ المسافرَينِ قادمانِ.', word: 'المسافرَينِ', answer: 'اسم لعلّ منصوب وعلامة نصبه الياء لأنه مثنى.' },
+      { sentence: 'ما زالَ المطرُ منهمرًا.', word: 'المطرُ', answer: 'اسم ما زال مرفوع وعلامة رفعه الضمة الظاهرة.' },
+      { sentence: 'ظننتُ الصديقةَ مسافرةً.', word: 'مسافرةً', answer: 'مفعول به ثانٍ منصوب وعلامة نصبه الفتحة.' },
+      { sentence: 'كأنّ النجومَ قناديلُ.', word: 'قناديلُ', answer: 'خبر كأنّ مرفوع وعلامة رفعه الضمة الظاهرة.' }] }],
+  practice: [
+    { id: 'n1', type: 'mcq', tag: 'الأنواع', text: 'ما نوع «كان» في الجملة الآتية؟', example: 'كانَ الجوُّ صحوًا.', choices: [{ id: 'a', t: 'فعل ناسخ' }, { id: 'b', t: 'حرف ناسخ' }, { id: 'c', t: 'فعل متعدٍّ' }], correct: 'a', explain: '«كان» فعل ماضٍ ناقص ناسخ، رفع المبتدأ «الجوّ» ونصب الخبر «صحوًا».' },
+    { id: 'n2', type: 'mcq', tag: 'الإعراب', text: 'إعراب «الصدقَ» في الجملة:', example: 'إنّ الصدقَ فضيلةٌ.', choices: [{ id: 'a', t: 'مبتدأ مرفوع' }, { id: 'b', t: 'اسم إنّ منصوب' }, { id: 'c', t: 'مفعول به منصوب' }], correct: 'b', explain: '«إنّ» تنصب المبتدأ ويُسمّى اسمها، فـ«الصدقَ» اسم إنّ منصوب.' },
+    { id: 'n3', type: 'mcq', tag: 'الضبط', text: 'اختاري الضبط الصحيح: صارَ الماءُ ...', choices: [{ id: 'a', t: 'بخارٌ' }, { id: 'b', t: 'بخارًا' }, { id: 'c', t: 'بخارٍ' }], correct: 'b', explain: '«صار» من أخوات كان تنصب الخبر، فنقول: بخارًا.' },
+    { id: 'n4', type: 'tf', tag: 'العمل', text: 'كان وأخواتها ترفع المبتدأ وتنصب الخبر.', correct: 'true', explain: 'صحيح، ويُسمّى المرفوع اسمها والمنصوب خبرها.' },
+    { id: 'n5', type: 'mcq', tag: 'الإعراب', text: 'إعراب «مجتهدانِ» في الجملة:', example: 'لعلّ الطالبينِ مجتهدانِ.', choices: [{ id: 'a', t: 'خبر لعلّ مرفوع وعلامة رفعه الألف' }, { id: 'b', t: 'اسم لعلّ منصوب وعلامة نصبه الياء' }, { id: 'c', t: 'خبر لعلّ منصوب وعلامة نصبه الياء' }], correct: 'a', explain: 'خبر «لعلّ» مرفوع، وهو مثنى فعلامة رفعه الألف.' },
+    { id: 'n6', type: 'mcq', tag: 'الأنواع', text: 'أيّ الكلمات الآتية من أخوات «إنّ»؟', choices: [{ id: 'a', t: 'أمسى' }, { id: 'b', t: 'لكنّ' }, { id: 'c', t: 'ظلّ' }], correct: 'b', explain: '«لكنّ» حرف ناسخ من أخوات إنّ، أما «أمسى» و«ظلّ» فمن أخوات كان.' },
+    { id: 'n7', type: 'tf', tag: 'العمل', text: 'ظنّ وأخواتها تنصب المبتدأ والخبر على أنهما مفعولان.', correct: 'true', explain: 'صحيح، الأول مفعول به أول والثاني مفعول به ثانٍ.' },
+    { id: 'n8', type: 'mcq', tag: 'الإعراب', text: 'إعراب «المسافرونَ» في الجملة:', example: 'باتَ المسافرونَ متعبينَ.', choices: [{ id: 'a', t: 'اسم بات مرفوع وعلامة رفعه الواو' }, { id: 'b', t: 'فاعل مرفوع وعلامة رفعه الضمة' }, { id: 'c', t: 'خبر بات منصوب وعلامة نصبه الياء' }], correct: 'a', explain: '«بات» من أخوات كان ترفع اسمها، وهو جمع مذكر سالم فيُرفع بالواو.' },
+    { id: 'n9', type: 'mcq', tag: 'الضبط', text: 'اختاري الضبط الصحيح: إنّ ... متعاونون.', choices: [{ id: 'a', t: 'المؤمنونَ' }, { id: 'b', t: 'المؤمنينَ' }, { id: 'c', t: 'المؤمنانِ' }], correct: 'b', explain: 'اسم إنّ منصوب، وجمع المذكر السالم يُنصب بالياء: المؤمنينَ.' },
+    { id: 'n10', type: 'mcq', tag: 'المعاني', text: 'ما معنى «ليت» في: ليتَ الأيامَ تعودُ؟', choices: [{ id: 'a', t: 'التمني' }, { id: 'b', t: 'الترجي' }, { id: 'c', t: 'التشبيه' }], correct: 'a', explain: '«ليت» للتمني، وغالبًا تكون لما يصعب أو يستحيل حصوله.' },
+    { id: 'n11', type: 'tf', tag: 'العمل', text: 'خبر «إنّ» يكون منصوبًا دائمًا.', correct: 'false', explain: 'خطأ، «إنّ» تنصب الاسم وترفع الخبر، فخبرها مرفوع.' },
+    { id: 'n12', type: 'mcq', tag: 'الإعراب', text: 'إعراب «الشمسَ» في الجملة:', example: 'حسبتُ الشمسَ قريبةً.', choices: [{ id: 'a', t: 'اسم حسب منصوب' }, { id: 'b', t: 'مفعول به أول منصوب' }, { id: 'c', t: 'مبتدأ مرفوع' }], correct: 'b', explain: '«حسب» من أخوات ظنّ تنصب مفعولين، و«الشمسَ» مفعول به أول.' }]
+};
+const LESSON_TPLS = { istithna: TPL_ISTITHNA, nawasikh: TPL_NAWASIKH };
