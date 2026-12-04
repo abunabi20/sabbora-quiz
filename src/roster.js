@@ -58,7 +58,7 @@ A.impImg = async el => {
   const f = el.files[0]; if (!f) return; const st = $('#imp-st'); st.textContent = 'جارٍ تجهيز الصورة…';
   try {
     const img = await resizeImg(f, 1800);
-    S.ai ||= isAdmin() ? await DB.get('settings', 'ai').catch(() => null) : null;
+    S.ai ||= isAdmin() ? await aiCfg() : null;
     if (S.ai?.key) {
       st.textContent = 'يقرأ الذكاء الاصطناعي الأسماء…';
       const r = await gemini(`هذه صورة قائمة طلاب. استخرج كل اسم طالب كما هو مكتوب بالعربية، ورقم الطالب أو الهوية إن وجد، والفصل إن كان مكتوبًا بجانب الاسم. تجاهل العناوين والترقيم والتواقيع. أعد JSON فقط: {"students":[{"name":"...","number":"...","className":"..."}]}`, img);

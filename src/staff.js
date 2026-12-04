@@ -195,7 +195,7 @@ A.edSave = async el => {
 
 /* ---------------- AI (Gemini) ---------------- */
 async function gemini(prompt, img, mime = 'image/jpeg') {
-  S.ai ||= await DB.get('settings', 'ai'); const ai = S.ai; if (!ai?.key) throw new Error('هذه الميزة تحتاج مفتاح Gemini: أنشئه مجانًا من aistudio.google.com/apikey ثم الصقه في الإعدادات > الذكاء الاصطناعي');
+  S.ai ||= await aiCfg(); const ai = S.ai; if (!ai?.key) throw new Error('هذه الميزة تحتاج مفتاح Gemini: أنشئه مجانًا من aistudio.google.com/apikey ثم الصقه في الإعدادات > الذكاء الاصطناعي');
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ai.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(ai.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, ...(img ? [{ inline_data: { mime_type: mime, data: img.split(',')[1] } }] : [])] }], generationConfig: { responseMimeType: 'application/json', temperature: .35 } }) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'خطأ من Gemini'); return JSON.parse(j.candidates[0].content.parts[0].text);
 }
@@ -339,6 +339,7 @@ VIEWS.settings = () => {
   <div class="card"><h3>الأمان</h3><ul class="small muted" style="margin:0;padding-inline-start:20px;line-height:2"><li>حساب المدير مرتبط ببريدك المؤكد فقط: <b dir="ltr">${ADMIN_EMAIL}</b></li><li>الطالب لا يرى مفتاح الإجابات قبل التسليم، ولا يستطيع تعديل إجاباته بعده</li><li>الدرجة تُحسب من الإجابات المحفوظة في كل مرة، فلا يمكن التلاعب بها</li><li>الرسائل الخاصة لا يقرؤها إلا المرسل والمستلم</li></ul></div></div>`;
 };
 FORMS.setSave = () => safe(async () => { const d = { platformName: $('#s-pn').value.trim() || 'سبورة', schoolName: $('#s-sn').value.trim(), teacherName: $('#s-tn').value.trim() }; await DB.set('settings', 'app', d, true); await DB.update('users', S.user.uid, { name: d.teacherName || S.me.name }); S.me.name = d.teacherName || S.me.name; S.settings = { ...S.settings, ...d }; render(); }, 'تم الحفظ');
+async function aiCfg() { const a = await DB.get('settings', 'ai').catch(() => null); if (a?.key) return a; const b = await DB.get('settings', 'aiStudent').catch(() => null); return b?.key ? b : null; }
 FORMS.aiSave = () => { const k = $('#ai-k').value.trim(); if (!k) return toast('الصق المفتاح'); safe(async () => { const d = { key: k, model: $('#ai-m').value.trim() || 'gemini-2.5-flash' }; await DB.set('settings', 'ai', d); S.ai = d; $('#ai-k').value = ''; }, 'تم حفظ المفتاح'); };
 FORMS.aiStuSave = () => { const k = $('#ais-k').value.trim(); if (!k) return toast('الصق المفتاح'); safe(async () => { await DB.set('settings', 'aiStudent', { key: k, model: $('#ais-m').value.trim() || 'gemini-2.5-flash' }); $('#ais-k').value = ''; }, 'تم الحفظ'); };
 A.aiStuDel = () => safe(() => DB.del('settings', 'aiStudent'), 'أُوقف التقييم الفوري بالذكاء');

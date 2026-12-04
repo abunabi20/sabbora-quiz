@@ -113,7 +113,7 @@ A.pdfImp = async el => {
   const f = el.files[0]; if (!f) return; const st = t => { const e = $('#pdf-st'); if (e) e.textContent = t; };
   if (f.size > 18e6) return st('الملف كبير جدًا، الحد 18 ميجابايت');
   try {
-    S.ai ||= isAdmin() ? await DB.get('settings', 'ai').catch(() => null) : null; let qs = [];
+    S.ai ||= isAdmin() ? await aiCfg() : null; let qs = [];
     if (S.ai?.key) {
       st('يقرأ الذكاء الاصطناعي ورقة الاختبار…');
       const data = await fileB64(f);
@@ -141,7 +141,7 @@ const IMG_PROMPT = `هذه صورة لورقة أسئلة باللغة العر�
 A.imgImp = async el => {
   const files = [...el.files]; if (!files.length) return; const st = t => { const e = $('#pdf-st'); if (e) e.textContent = t; };
   try {
-    S.ai ||= isAdmin() ? await DB.get('settings', 'ai').catch(() => null) : null; const qs = [];
+    S.ai ||= isAdmin() ? await aiCfg() : null; const qs = [];
     for (const [i, f] of files.entries()) {
       const img = await resizeImg(f, 2000); const tag = files.length > 1 ? ` (${i + 1} من ${files.length})` : '';
       if (S.ai?.key) { st('يقرأ الذكاء الاصطناعي الصورة' + tag + '…'); const out = await gemini(IMG_PROMPT, img); qs.push(...(out.questions || []).map(aiToQ).filter(q => q.text.trim())); }

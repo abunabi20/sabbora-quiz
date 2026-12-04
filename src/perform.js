@@ -140,7 +140,7 @@ ${ctx}
 }
 async function evaluateRecording(blob, task, transcript) {
   const buf = await decodeBlob(blob); const pcm = await toMono16k(buf); const m = analyzePCM(pcm);
-  let k = S.aiStu; if (k === undefined) { k = S.aiStu = isAdmin() ? (await DB.get('settings', 'ai').catch(() => null)) : (await DB.get('settings', 'aiStudent').catch(() => null)); }
+  let k = S.aiStu; if (k === undefined) { k = S.aiStu = isAdmin() ? (await aiCfg()) : (await DB.get('settings', 'aiStudent').catch(() => null)); }
   if (k?.key && m.speech > 1) { try { const r = await aiEval(wavB64(pcm), task, k.key, k.model); r.metrics = m; return r; } catch (e) { console.warn('AI eval failed', e); } }
   return localEval(m, task, transcript);
 }
