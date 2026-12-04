@@ -72,6 +72,8 @@ async function seedDemo() {
   await M({ from: U.lama.uid, fromName: 'لمى القحطاني', to: 'admin', toName: 'المعلم', subject: 'سؤال عن الاختبار القادم', body: 'أستاذة، هل يشمل الاختبار القادم درس الخرائط؟' });
   const t0 = DEFAULT_TEMPLATES[0]; const su = { name: U.sara.n, classId: 'c1' };
   await DB.add('messages', { from: admin, fromName: 'أ. نورة', to: U.sara.uid, toName: U.sara.n, kind: 'cert', subject: t0.heading, body: '', cert: { theme: t0.theme, emblem: t0.emblem, heading: t0.heading, body: fillVars(t0.body, { 'الاختبار': 'اختبار وطني الغالي', 'الدرجة': 'الدرجة الكاملة' }), name: su.name, className: C[0][1], teacher: 'أ. نورة', school: 'المتوسطة الأولى بالدمام', date: fmtDate(now()) }, createdAt: now() - 36e5, readBy: [] });
+  await DB.set('lessons', 'les1', { ...clone(TPL_ISTITHNA), classIds: ['c1', 'c2'], studentIds: [], audience: ['c:c1', 'c:c2'], leaderboard: true, certificate: true, shuffle: false, status: 'published', createdBy: admin, createdAt: now() - 864e5, updatedAt: now() });
+  for (const [k, b, a] of [['lama', 92, 2], ['hala', 100, 1], ['joud', 67, 3]]) await DB.set('practice', 'les1_' + U[k].uid, { lessonId: 'les1', uid: U[k].uid, name: U[k].n, classId: U[k].c || 'c1', best: b, last: b, attempts: a, firstScore: Math.max(40, b - 25), wrong: [], missed: b < 100 ? ['p3', 'p9'] : [], updatedAt: now(), doneAt: b >= 80 ? now() : 0 });
   store.set('qz_demo_seeded', true);
 }
 

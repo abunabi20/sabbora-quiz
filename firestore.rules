@@ -52,6 +52,19 @@ service cloud.firestore {
     match /rosterKeys/{rid} { allow read, write: if isAdmin(); }
 
     // مهام الإلقاء
+    // التدريب: دروس تفاعلية ونتائج التدريب (لوحة الشرف)
+    match /lessons/{lid} {
+      allow read: if isStaff() || (isStudent() && resource.data.status == 'published' && (('c:' + me().classId) in resource.data.audience || ('u:' + request.auth.uid) in resource.data.audience));
+      allow write: if isAdmin();
+    }
+    match /practice/{pid} {
+      allow read: if signedIn();
+      allow create: if isStudent() && request.resource.data.uid == request.auth.uid && pid == request.resource.data.lessonId + '_' + request.auth.uid
+        && request.resource.data.best is number && request.resource.data.best <= 100;
+      allow update: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.best <= 100
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'lessonId', 'firstScore', 'name', 'classId']));
+      allow delete: if isAdmin();
+    }
     match /tasks/{tid} {
       allow read: if isStaff() || (isStudent() && (('c:' + me().classId) in resource.data.audience || ('u:' + request.auth.uid) in resource.data.audience));
       allow write: if isAdmin();
