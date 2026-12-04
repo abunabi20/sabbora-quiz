@@ -389,3 +389,9 @@ td.num,th.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowra
 .tE.res{border-color:var(--okSoft)}
 
 .ct-box{max-height:min(46vh,420px);overflow:auto;-webkit-overflow-scrolling:touch;border:1.5px solid var(--line);border-radius:16px;padding:6px 12px;margin-top:8px;background:var(--surface2)}
+
+.lpass{display:flex;flex-direction:column;gap:12px}
+.lpass h2{font-size:clamp(24px,4vw,32px);color:var(--brand);margin:4px 0}
+.lpass p{font-size:18px;line-height:2.1;text-align:justify;margin:0;position:relative;padding-inline-start:38px}
+.lpass .pn{position:absolute;inset-inline-start:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--brandSoft);color:var(--brand);font-size:13px;font-weight:800;display:grid;place-items:center}
+.lpass>.chip{align-self:flex-start}

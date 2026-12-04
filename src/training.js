@@ -1,5 +1,5 @@
 /* ================= التدريب: دروس تفاعلية للتعلم والتدريب (منفصلة عن الاختبارات) ================= */
-const BLK = { rule: 'شرح القاعدة', parts: 'مثال تفاعلي (اضغط على الكلمة)', tabs: 'بطاقات الأنواع والأحكام', tree: 'خريطة القرار', cards: 'بطاقات إعراب (اكشف الإجابة)', note: 'تنبيه أو فائدة' };
+const BLK = { passage: 'نص قرائي', rule: 'شرح القاعدة', parts: 'مثال تفاعلي (اضغط على الكلمة)', tabs: 'بطاقات الأنواع والأحكام', tree: 'خريطة القرار', cards: 'بطاقات إعراب (اكشف الإجابة)', note: 'تنبيه أو فائدة' };
 const lid = () => S.p.id;
 const lessonById = id => (S.lessons || []).find(l => l.id === id);
 const myPrac = id => (S.pracs || []).find(p => p.id === id + '_' + S.user.uid);
@@ -49,9 +49,13 @@ function cardsHTML(b, bi) {
   return `<div class="card lb"><h3>${esc(b.title || 'تدرّبي على الإعراب')}</h3><p class="muted">${esc(b.intro || 'حاولي إعراب الكلمة المميّزة في ذهنك، ثم اقلبي البطاقة للتحقق.')}</p><div class="flips">${b.items.map((c, i) => { const s = esc(c.sentence).replace(esc(c.word), `<mark>${esc(c.word)}</mark>`); return `<button class="flip" data-a="flip" aria-label="اقلبي البطاقة"><span class="f1"><span>${s}</span><small>اضغطي لكشف الإعراب</small></span><span class="f2"><b>${esc(c.word)}</b>${esc(c.answer)}</span></button>`; }).join('')}</div></div>`;
 }
 A.flip = el => { el.classList.toggle('on'); if (el.classList.contains('on')) beep('ok'); };
+const paras = t => String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+const passageInner = b => `<div class="lpass">${b.kind ? `<span class="chip br">${esc(b.kind)}</span>` : ''}<h2 class="disp">${esc(b.title || '')}</h2>${paras(b.text).map((x, i) => `<p><span class="pn">${i + 1}</span>${esc(x)}</p>`).join('')}</div>`;
+const passageHTML = b => `<div class="card lb">${passageInner(b)}${b.text ? `<div class="row" style="justify-content:flex-end">${sayBtn(paras(b.text).join(' '))}</div>` : ''}</div>`;
+A.showPass = () => { const l = lessonById(lid()); const b = l?.blocks.find(x => x.type === 'passage'); if (b) openModal(passageInner(b) + `<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="close">رجوع للسؤال</button></div>`, true); };
 const ruleHTML = b => `<div class="card lb"><h3>${esc(b.title)}</h3><p style="white-space:pre-wrap;line-height:1.95">${esc(b.text)}</p></div>`;
 const noteHTML = b => `<div class="lnote"><b>${ico('spark', 'style="width:18px;vertical-align:middle"')} ${esc(b.title || 'فائدة')}</b><p style="white-space:pre-wrap">${esc(b.text)}</p></div>`;
-const blockHTML = (b, i) => ({ rule: ruleHTML, parts: partsHTML, tabs: tabsHTML, tree: treeHTML, cards: cardsHTML, note: noteHTML }[b.type] || (() => ''))(b, i);
+const blockHTML = (b, i) => ({ passage: passageHTML, rule: ruleHTML, parts: partsHTML, tabs: tabsHTML, tree: treeHTML, cards: cardsHTML, note: noteHTML }[b.type] || (() => ''))(b, i);
 
 /* ---------- student: list & lesson page ---------- */
 VIEWS.tlist = () => {
@@ -87,22 +91,22 @@ function pracHTML(l) {
   }
   const q = qs[P.order[P.i]]; const fb = P.phase === 'fb'; const chosen = P.pick;
   const opts = q.type === 'tf' ? [{ id: 'true', t: 'صحيحة' }, { id: 'false', t: 'خاطئة' }] : q.choices;
-  return head + `<div class="card"><div class="row sp small"><span class="chip br">${esc(q.tag || l.title)}</span><span class="muted">السؤال ${P.i + 1} من ${P.order.length}</span></div><div class="bar" style="margin:10px 0 16px"><i style="width:${pct(P.i + (fb ? 1 : 0), P.order.length)}%"></i></div>
+  return head + `<div class="card"><div class="row sp small"><span class="chip br">${esc(q.tag || l.title)}</span><div class="row" style="gap:8px">${l.blocks.some(b => b.type === 'passage') ? `<button class="btn sm soft" data-a="showPass">${ico('passage')} اقرئي النص</button>` : ''}<span class="muted">السؤال ${P.i + 1} من ${P.order.length}</span></div></div><div class="bar" style="margin:10px 0 16px"><i style="width:${pct(P.i + (fb ? 1 : 0), P.order.length)}%"></i></div>
   <h3 style="font-size:19px">${esc(q.text)}</h3>${q.example ? `<div class="row" style="flex-wrap:nowrap;margin-top:6px"><b class="disp" style="font-size:24px;color:var(--brand)">${esc(q.example)}</b>${sayBtn(q.example)}</div>` : ''}
   <div class="opts">${opts.map(c => { const cls = fb ? (c.id === q.correct ? 'right' : c.id === chosen ? 'wrong' : '') : c.id === chosen ? 'sel' : ''; return `<button class="opt ${cls}" data-a="prPick" data-v="${c.id}" ${fb ? 'disabled' : ''}><span class="k">${fb && c.id === q.correct ? ico('check', 'style="width:18px"') : fb && c.id === chosen ? ico('x', 'style="width:18px"') : ''}</span><span>${esc(c.t)}</span></button>`; }).join('')}</div>
   ${fb ? `<div class="alert ${chosen === q.correct ? 'br' : 'acc'}" style="margin-top:14px;align-items:flex-start">${ico(chosen === q.correct ? 'check' : 'spark', 'style="width:22px;flex:none"')}<span><b>${chosen === q.correct ? 'إجابة صحيحة!' : 'ليست الإجابة الصحيحة.'}</b> ${esc(q.explain || '')}</span></div>` : ''}
   <div class="row" style="margin-top:16px;justify-content:flex-end">${fb ? `<button class="btn" data-a="prNext">${P.i < P.order.length - 1 ? 'السؤال التالي' : 'عرض النتيجة'}</button>` : `<button class="btn" data-a="prCheck" ${chosen ? '' : 'disabled'}>تحقّقي من الإجابة</button>`}</div></div>`;
 }
 const prR = () => { const y = scrollY; render(); scrollTo(0, y); };
-A.prStart = el => { const l = lessonById(lid()); const p = myPrac(l.id); let order = l.practice.map((_, i) => i); if (el.dataset.w && p?.wrong?.length) order = order.filter(i => p.wrong.includes(l.practice[i].id)); if (el.dataset.w && S.pr?.wrongIds?.length) order = l.practice.map((_, i) => i).filter(i => S.pr.wrongIds.includes(l.practice[i].id)); S.pr = { lid: l.id, order: l.shuffle ? shuffle(order) : order, i: 0, phase: 'q', pick: null, correct: 0, wrongIds: [], review: !!el.dataset.w }; prR(); setTimeout(() => $('#lsec-prac')?.scrollIntoView({ behavior: 'smooth' }), 50); };
+A.prStart = el => { const l = lessonById(lid()); const p = myPrac(l.id); let order = l.practice.map((_, i) => i); if (el.dataset.w && p?.wrong?.length) order = order.filter(i => p.wrong.includes(l.practice[i].id)); if (el.dataset.w && S.pr?.wrongIds?.length) order = l.practice.map((_, i) => i).filter(i => S.pr.wrongIds.includes(l.practice[i].id)); S.pr = { lid: l.id, order: l.shuffle ? shuffle(order) : order, i: 0, phase: 'q', pick: null, correct: 0, wrongIds: [], tags: {}, review: !!el.dataset.w }; prR(); setTimeout(() => $('#lsec-prac')?.scrollIntoView({ behavior: 'smooth' }), 50); };
 A.prPick = el => { S.pr.pick = el.dataset.v; prR(); };
-A.prCheck = () => { const P = S.pr, l = lessonById(P.lid), q = l.practice[P.order[P.i]]; P.phase = 'fb'; if (P.pick === q.correct) { P.correct++; beep('ok'); } else { P.wrongIds.push(q.id); beep('bad'); } prR(); };
+A.prCheck = () => { const P = S.pr, l = lessonById(P.lid), q = l.practice[P.order[P.i]]; P.phase = 'fb'; const tg = q.tag || 'عام'; (P.tags[tg] ||= [0, 0])[1]++; if (P.pick === q.correct) P.tags[tg][0]++; if (P.pick === q.correct) { P.correct++; beep('ok'); } else { P.wrongIds.push(q.id); beep('bad'); } prR(); };
 A.prNext = async () => {
   const P = S.pr, l = lessonById(P.lid); if (P.i < P.order.length - 1) { P.i++; P.phase = 'q'; P.pick = null; return prR(); }
   P.phase = 'end'; const sc = pct(P.correct, P.order.length); beep('end'); if (sc >= 80) setTimeout(confetti, 200); prR();
   if (isStaff() || P.review) { if (P.review && !isStaff()) { const p = myPrac(l.id); if (p) { const d = { wrong: (p.wrong || []).filter(id => P.wrongIds.includes(id)), updatedAt: now() }; DB.update('practice', p.id, d).catch(() => { }); Object.assign(p, d); } } return; }
   const pid = l.id + '_' + S.user.uid, p = myPrac(l.id);
-  const d = { lessonId: l.id, uid: S.user.uid, name: S.me.name, classId: S.me.classId || '', best: Math.max(p?.best || 0, sc), last: sc, attempts: (p?.attempts || 0) + 1, firstScore: p?.firstScore ?? sc, wrong: P.wrongIds, missed: [...new Set([...(p?.missed || []), ...P.wrongIds])], updatedAt: now(), doneAt: sc >= (l.passPct || 80) ? (p?.doneAt || now()) : (p?.doneAt || 0) };
+  const d = { lessonId: l.id, uid: S.user.uid, name: S.me.name, classId: S.me.classId || '', best: Math.max(p?.best || 0, sc), last: sc, attempts: (p?.attempts || 0) + 1, firstScore: p?.firstScore ?? sc, wrong: P.wrongIds, missed: [...new Set([...(p?.missed || []), ...P.wrongIds])], tags: P.tags, firstAt: p?.firstAt || now(), updatedAt: now(), doneAt: sc >= (l.passPct || 80) ? (p?.doneAt || now()) : (p?.doneAt || 0) };
   try { await DB.set('practice', pid, d); S.pracs = [...(S.pracs || []).filter(x => x.id !== pid), { id: pid, ...d }]; S.board = null; prR(); } catch (e) { console.warn(e); }
 };
 A.prCert = () => { const l = lessonById(S.pr.lid); const sc = pct(S.pr.correct, S.pr.order.length); openModal(`<div class="cert-print">${certHTML({ theme: 'garden', emblem: 'medal', heading: 'شهادة إتمام', body: `أتمّت بنجاح تدريب درس «${l.title}»\nوحصلت على ${sc}% من الإجابات الصحيحة`, name: S.me.name, teacher: S.settings.teacherName || '', school: S.settings.schoolName || '', date: fmtDate(now()) }, true)}</div><div class="row noprint" style="justify-content:center;margin-top:16px"><button class="btn gold" data-a="printCert">${ico('print')} طباعة الشهادة</button><button class="btn ghost" data-a="close">إغلاق</button></div>`, true); confetti(); };
@@ -120,7 +124,7 @@ A.boardRefresh = () => { S.board = null; prR(); };
 /* ================= teacher: lessons list, editor, stats ================= */
 VIEWS.lessons = () => {
   const list = [...(S.lessons || [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return `<div class="top"><div class="t"><h1>التدريب</h1><p class="muted">دروس تفاعلية للتعلّم والتدريب الحر، منفصلة عن الاختبارات ودرجاتها</p></div>${isAdmin() ? `<div class="row"><button class="btn" data-a="lessonNew">${ico('plus')} درس جديد</button><button class="btn soft" data-a="lessonTplPick">${ico('spark')} دروس جاهزة</button><button class="btn acc" data-a="lessonAIOpen">${ico('wand')} توليد درس بالذكاء</button></div>` : ''}</div>
+  return `<div class="top"><div class="t"><h1>التدريب</h1><p class="muted">دروس تفاعلية للتعلّم والتدريب الحر، منفصلة عن الاختبارات ودرجاتها</p></div><div class="row"><button class="btn gold" data-a="go" data-v="treport" data-from="lessons">${ico('chart')} تقرير التدريب الشامل</button></div>${isAdmin() ? `<div class="row"><button class="btn" data-a="lessonNew">${ico('plus')} درس جديد</button><button class="btn soft" data-a="lessonTplPick">${ico('spark')} دروس جاهزة</button><button class="btn acc" data-a="lessonAIOpen">${ico('wand')} توليد درس بالذكاء</button></div>` : ''}</div>
   ${list.length ? `<div class="grid g2">${list.map(l => { const ps = (S.pracs || []).filter(p => p.lessonId === l.id), aud = lessonAud(l); return `<article class="qcard" style="--c:${colorOf(l.id)}"><div class="row sp"><h3>${esc(l.title)}</h3>${l.status === 'published' ? '<span class="chip ok">منشور</span>' : '<span class="chip">مسودة</span>'}</div><p class="small muted">${esc(l.subtitle || '')}</p>
   <div class="row small muted"><span>${l.blocks.length} أقسام</span><span>${(l.practice || []).length} سؤال</span>${(l.classIds || []).map(c => `<span class="chip br">${esc(clsName(c))}</span>`).join('')}</div>
   <div><div class="row sp small"><span>تدرّبت ${ps.length} من ${aud.length}</span><b>${r1(avg(ps.map(p => p.best)))}%</b></div><div class="bar" style="margin-top:6px"><i style="width:${pct(ps.length, aud.length)}%"></i></div></div>
@@ -130,7 +134,7 @@ const newLesson = () => ({ title: '', subtitle: '', grade: '', badgeWord: '', cl
 A.lessonNew = () => { S.le = newLesson(); go('lessonEd'); };
 A.lessonEdit = el => { S.le = clone(lessonById(el.dataset.id)); go('lessonEd'); };
 A.lessonDel = async el => { const l = lessonById(el.dataset.id); if (await ask('حذف الدرس؟', esc(l.title), 'حذف', true)) safe(async () => { await DB.del('lessons', l.id); await reload(); }, 'تم الحذف'); };
-A.lessonTplPick = () => openModal(`<h2>${ico('spark', 'style="width:24px;vertical-align:middle"')} دروس جاهزة</h2><p class="muted small" style="margin:8px 0 14px">اختاري الدرس، ثم راجعيه في المحرر وحددي الفصول وانشريه</p><div class="col" style="gap:10px">${Object.entries(LESSON_TPLS).map(([k, t]) => `<button class="item" style="cursor:pointer;text-align:start" data-a="lessonTpl" data-k="${k}"><span class="qnum" style="background:${colorOf(k)}">${esc(t.badgeWord)}</span><div class="grow"><b>${esc(t.title)}</b><div class="small muted">${esc(t.subtitle)} · ${t.practice.length} سؤال</div></div></button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-a="close">إغلاق</button></div>`, true);
+A.lessonTplPick = () => openModal(`<h2>${ico('spark', 'style="width:24px;vertical-align:middle"')} دروس جاهزة</h2><div class="card flat" style="background:linear-gradient(135deg,var(--brandSoft),var(--accentSoft));margin:12px 0"><b>${ico('spark', 'style="width:18px;vertical-align:middle"')} حزمة تدريب نافس: القراءة، الثالث المتوسط</b><p class="small muted" style="margin:6px 0 10px">ثلاثة دروس: النص المعلوماتي، والحجاجي، والأدبي. 36 سؤالًا مصنّفة حسب المهارات. اختاري الفصول وتُنشر الثلاثة دفعة واحدة.</p><div class="pick" style="margin-bottom:10px">${myClasses().map(c => `<label><input type="checkbox" class="np-c" value="${c.id}" ${/ثالث|الثالث/.test(c.name) ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('')}</div><button class="btn" data-a="nafsPack">${ico('send')} نشر الحزمة للفصول المحددة</button></div><p class="muted small" style="margin:8px 0 14px">أو اختاري درسًا واحدًا، ثم راجعيه في المحرر وحددي الفصول وانشريه</p><div class="col" style="gap:10px">${Object.entries(LESSON_TPLS).map(([k, t]) => `<button class="item" style="cursor:pointer;text-align:start" data-a="lessonTpl" data-k="${k}"><span class="qnum" style="background:${colorOf(k)}">${esc(t.badgeWord)}</span><div class="grow"><b>${esc(t.title)}</b><div class="small muted">${esc(t.subtitle)} · ${t.practice.length} سؤال</div></div></button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-a="close">إغلاق</button></div>`, true);
 A.lessonTpl = el => { closeModal(); S.le = { ...newLesson(), ...clone(LESSON_TPLS[el.dataset.k || 'istithna']) }; go('lessonEd'); toast('هذا درس جاهز، راجعيه واختاري الفصول ثم انشريه'); };
 A.lessonStats = el => {
   const l = lessonById(el.dataset.id), ps = (S.pracs || []).filter(p => p.lessonId === l.id), aud = lessonAud(l);
@@ -153,7 +157,7 @@ VIEWS.lessonEd = () => {
   <div class="grid g4" style="margin-top:12px"><label class="f">درجة الإتقان %<input class="in" type="number" min="40" max="100" data-l="passPct" value="${L.passPct}"></label><label class="sw"><input type="checkbox" data-l="leaderboard" ${L.leaderboard ? 'checked' : ''}> لوحة الشرف</label><label class="sw"><input type="checkbox" data-l="certificate" ${L.certificate ? 'checked' : ''}> شهادة إتمام</label><label class="sw"><input type="checkbox" data-l="shuffle" ${L.shuffle ? 'checked' : ''}> خلط أسئلة التدريب</label></div></section>
   <h2>أقسام الدرس</h2>
   <div class="col" style="gap:12px">${L.blocks.map(blockEditor).join('') || '<div class="card flat center muted">أضيفي أقسام الدرس من الأزرار بالأسفل</div>'}</div>
-  <div class="types">${Object.entries(BLK).map(([k, n]) => `<button class="type" data-a="leAddB" data-t="${k}">${ico(k === 'tree' ? 'class' : k === 'cards' ? 'copy' : k === 'tabs' ? 'mcq' : k === 'parts' ? 'edit' : k === 'note' ? 'spark' : 'passage')}<b>${n}</b></button>`).join('')}</div>
+  <div class="types">${Object.entries(BLK).map(([k, n]) => `<button class="type" data-a="leAddB" data-t="${k}">${ico(k === 'passage' ? 'passage' : k === 'tree' ? 'class' : k === 'cards' ? 'copy' : k === 'tabs' ? 'mcq' : k === 'parts' ? 'edit' : k === 'note' ? 'spark' : 'passage')}<b>${n}</b></button>`).join('')}</div>
   <h2>أسئلة التدريب</h2><p class="muted small" style="margin-top:-8px">أسئلة اختيار أو صح وخطأ، لكل سؤال تفسير يظهر للطالبة بعد الإجابة</p>
   <div class="col" style="gap:12px">${L.practice.map(pqEditor).join('')}</div>
   <div class="row"><button class="btn soft" data-a="leAddQ" data-t="mcq">${ico('plus')} سؤال اختيار</button><button class="btn soft" data-a="leAddQ" data-t="tf">${ico('plus')} صح أو خطأ</button><button class="btn ghost" data-a="leBulk">${ico('copy')} لصق سريع لعدة أسئلة</button></div>
@@ -164,6 +168,7 @@ function blockEditor(b, i) {
   const f = (k, label, ta, ph = '') => `<label class="f">${label}${ta ? `<textarea class="in" data-lb="${i}:${k}" placeholder="${esc(ph)}">${esc(b[k] || '')}</textarea>` : `<input class="in" data-lb="${i}:${k}" value="${esc(b[k] || '')}" placeholder="${esc(ph)}">`}</label>`;
   let body = '';
   if (b.type === 'rule' || b.type === 'note') body = f('title', 'العنوان') + f('text', 'النص', 1);
+  if (b.type === 'passage') body = f('title', 'عنوان النص') + f('kind', 'نوع النص (معلوماتي، حجاجي، أدبي…)') + f('text', 'النص: افصلي بين الفقرات بسطر فارغ لتُرقّم تلقائيًا', 1);
   if (b.type === 'parts') body = f('title', 'العنوان') + f('intro', 'تمهيد (اختياري)') + f('sentence', 'الجملة: ضعي كل جزء تفاعلي هكذا [[الكلمة|دورها|شرحه]]', 1, 'حضرَ [[الطلابُ|المستثنى منه|المجموعة التي شملها الحكم]] [[إلّا|أداة الاستثناء|تُخرج ما بعدها من الحكم]] [[طالبًا|المستثنى|الاسم المُخرَج من الحكم]].');
   if (b.type === 'tabs') body = f('title', 'العنوان') + b.items.map((it, j) => `<div class="card flat col" style="gap:8px"><div class="row sp"><b>بطاقة ${j + 1}</b><button class="btn icon sm danger" ${X('leDelItem', i, j)}>${ico('x')}</button></div><div class="grid g2">${[['name', 'اسم النوع'], ['badge', 'شارة الحكم'], ['example', 'مثال'], ['irab', 'إعراب المثال']].map(([k, l]) => `<label class="f small">${l}<input class="in" data-li="${i}:${j}:${k}" value="${esc(it[k] || '')}"></label>`).join('')}</div><label class="f small">القاعدة<textarea class="in" style="min-height:60px" data-li="${i}:${j}:rule">${esc(it.rule || '')}</textarea></label></div>`).join('') + `<button class="btn sm ghost" style="align-self:flex-start" ${X('leAddItem', i)}>${ico('plus')} بطاقة</button>`;
   if (b.type === 'cards') body = f('title', 'العنوان') + f('intro', 'تعليمات (اختياري)') + b.items.map((it, j) => `<div class="row" style="flex-wrap:nowrap;align-items:flex-end"><label class="f small grow">الجملة<input class="in" data-li="${i}:${j}:sentence" value="${esc(it.sentence || '')}"></label><label class="f small" style="width:140px">الكلمة المميّزة<input class="in" data-li="${i}:${j}:word" value="${esc(it.word || '')}"></label><label class="f small grow">الإعراب<input class="in" data-li="${i}:${j}:answer" value="${esc(it.answer || '')}"></label><button class="btn icon sm danger" ${X('leDelItem', i, j)}>${ico('x')}</button></div>`).join('') + `<button class="btn sm ghost" style="align-self:flex-start" ${X('leAddItem', i)}>${ico('plus')} بطاقة</button>`;
@@ -314,3 +319,155 @@ const TPL_NAWASIKH = {
     { id: 'n12', type: 'mcq', tag: 'الإعراب', text: 'إعراب «الشمسَ» في الجملة:', example: 'حسبتُ الشمسَ قريبةً.', choices: [{ id: 'a', t: 'اسم حسب منصوب' }, { id: 'b', t: 'مفعول به أول منصوب' }, { id: 'c', t: 'مبتدأ مرفوع' }], correct: 'b', explain: '«حسب» من أخوات ظنّ تنصب مفعولين، و«الشمسَ» مفعول به أول.' }]
 };
 const LESSON_TPLS = { istithna: TPL_ISTITHNA, nawasikh: TPL_NAWASIKH };
+
+/* ================= تقرير التدريب الشامل ================= */
+VIEWS.treport = () => {
+  const c = S.p.c || '', lf = S.p.l || '';
+  const lessons = (S.lessons || []).filter(l => l.status === 'published' && l.id !== '__preview' && (!c || (l.classIds || []).includes(c)) && (!lf || l.id === lf));
+  const pass = l => l.passPct || 80;
+  const studs = students().filter(u => (!c || u.classId === c) && lessons.some(l => lessonAud(l).some(x => x.id === u.id))).sort((a, b) => (a.classId || '').localeCompare(b.classId || '') || a.name.localeCompare(b.name, 'ar'));
+  const P = (l, u) => (S.pracs || []).find(p => p.lessonId === l.id && p.uid === u.id);
+  const assigned = (l, u) => lessonAud(l).some(x => x.id === u.id);
+  const rows = studs.map(u => { const ls = lessons.filter(l => assigned(l, u)); const ps = ls.map(l => P(l, u)).filter(Boolean); return { u, ls, ps, done: ps.length, mast: ps.filter(p => p.best >= pass(lessonById(p.lessonId))).length, avg: ps.length ? r1(avg(ps.map(p => p.best))) : null, att: ps.reduce((a, p) => a + (p.attempts || 0), 0), last: Math.max(0, ...ps.map(p => p.updatedAt || 0)) }; });
+  const trained = rows.filter(r => r.done), none = rows.filter(r => !r.done), partial = rows.filter(r => r.done && r.done < r.ls.length);
+  const allP = rows.flatMap(r => r.ps);
+  const tags = {}; allP.forEach(p => Object.entries(p.tags || {}).forEach(([t, [a, b]]) => { (tags[t] ||= [0, 0]); tags[t][0] += a; tags[t][1] += b; }));
+  const tagRows = Object.entries(tags).map(([t, [a, b]]) => ({ t, v: pct(a, b), n: b })).sort((x, y) => x.v - y.v);
+  const gain = allP.filter(p => p.attempts > 1 && p.firstScore != null);
+  const cell = (l, u) => { if (!assigned(l, u)) return '<td class="num muted">-</td>'; const p = P(l, u); return p ? `<td class="num"><span class="chip ${p.best >= pass(l) ? 'ok' : p.best >= 50 ? 'warn' : 'bad'}">${p.best}%</span><div class="small muted">${p.attempts} محاولة</div></td>` : '<td class="num"><span class="chip bad">لم تتدرب</span></td>'; };
+  return `<div class="top noprint"><button class="btn ghost" data-a="nav" data-v="${S.p.from || 'lessons'}">${ico('back')} رجوع</button><div class="row"><button class="btn ghost" data-a="print">${ico('print')} طباعة</button><button class="btn ghost" data-a="trExport">${ico('dl')} Excel</button>${none.length && isAdmin() ? `<button class="btn soft" data-a="trRemind">${ico('msg')} تذكير من لم يتدربن (${none.length})</button>` : ''}</div></div>${printHead('تقرير التدريب الشامل' + (c ? ' · ' + clsName(c) : ''))}
+  <div class="col" style="gap:18px"><div><h1>تقرير التدريب الشامل</h1><p class="muted">${lessons.length} درس · ${studs.length} طالبة${c ? ' في ' + esc(clsName(c)) : ''}</p></div>
+  <div class="row noprint"><select class="in" style="max-width:260px" id="tr-c" data-c="trFilter"><option value="">كل الفصول</option>${myClasses().map(x => `<option value="${x.id}" ${c === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><select class="in" style="max-width:320px" id="tr-l" data-c="trFilter"><option value="">كل الدروس</option>${(S.lessons || []).filter(l => l.status === 'published' && l.id !== '__preview').map(l => `<option value="${l.id}" ${lf === l.id ? 'selected' : ''}>${esc(l.title)}</option>`).join('')}</select></div>
+  ${!lessons.length ? empty('لا توجد دروس منشورة لهذا الاختيار', 'spark') : `
+  <div class="grid g4">${stat(`${trained.length}/${rows.length}`, 'تدرّبن', 'var(--brand)')}${stat(none.length, 'لم يتدرّبن', 'var(--bad)')}${stat(rows.filter(r => r.ls.length && r.mast === r.ls.length).length, 'أتقنّ كل الدروس', 'var(--ok)')}${stat((allP.length ? r1(avg(allP.map(p => p.best))) : 0) + '%', 'متوسط أفضل النتائج', 'var(--accent)')}</div>
+  <div class="grid g2">
+  <div class="card"><h3>نسبة التدرّب في كل درس</h3>${hbars(lessons.map(l => { const a = lessonAud(l).filter(u => !c || u.classId === c); const d = a.filter(u => P(l, u)).length; return { l: `${l.title} (${d}/${a.length})`, v: pct(d, a.length), c: 'var(--brand)' }; }))}</div>
+  <div class="card"><h3>إتقان المهارات</h3>${tagRows.length ? hbars(tagRows.map(x => ({ l: `${x.t} (${x.n} إجابة)`, v: x.v, c: x.v >= 80 ? 'var(--ok)' : x.v >= 60 ? 'var(--warn)' : 'var(--bad)' }))) + `<p class="small muted">من آخر محاولة لكل طالبة. ${tagRows[0] && tagRows[0].v < 70 ? `أضعف مهارة: <b>${esc(tagRows[0].t)}</b>، تستحق إعادة شرح.` : ''}</p>` : '<p class="muted small">تظهر بعد أول تدريب</p>'}</div></div>
+  ${gain.length ? `<div class="card flat"><b>أثر التكرار:</b> ${gain.length} طالبة أعدن التدريب، وارتفع متوسطهن من ${r1(avg(gain.map(p => p.firstScore)))}% في أول محاولة إلى ${r1(avg(gain.map(p => p.best)))}%.</div>` : ''}
+  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>#</th><th>الطالبة</th>${c ? '' : '<th>الفصل</th>'}${lessons.map(l => `<th class="num">${esc(l.title)}</th>`).join('')}<th class="num">المتوسط</th><th class="num">آخر نشاط</th></tr></thead><tbody>${rows.map((r, i) => `<tr ${!r.done ? 'style="background:var(--badSoft)"' : ''}><td>${i + 1}</td><td><b>${esc(r.u.name)}</b></td>${c ? '' : `<td class="small">${esc(clsName(r.u.classId))}</td>`}${lessons.map(l => cell(l, r.u)).join('')}<td class="num"><b>${r.avg == null ? '-' : r.avg + '%'}</b></td><td class="num small">${r.last ? fmtDate(r.last) : '-'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="grid g2"><div class="card"><h3 style="color:var(--bad)">لم يتدرّبن على أي درس (${none.length})</h3>${none.length ? `<p style="line-height:2">${none.map(r => esc(r.u.name) + (c ? '' : ` <span class="small muted">(${esc(clsName(r.u.classId))})</span>`)).join('، ')}</p>` : '<p class="muted">كل الطالبات تدرّبن</p>'}</div>
+  <div class="card"><h3 style="color:var(--warn)">تدرّبن على بعض الدروس فقط (${partial.length})</h3>${partial.length ? partial.map(r => `<div class="small" style="margin-bottom:6px"><b>${esc(r.u.name)}</b>: بقي ${r.ls.filter(l => !P(l, r.u)).map(l => esc(l.title)).join('، ')}</div>`).join('') : '<p class="muted">لا يوجد</p>'}</div></div>`}</div>`;
+};
+A.trFilter = () => go('treport', { ...S.p, c: $('#tr-c').value, l: $('#tr-l').value });
+A.trExport = () => {
+  const c = S.p.c || ''; const lessons = (S.lessons || []).filter(l => l.status === 'published' && l.id !== '__preview' && (!c || (l.classIds || []).includes(c)) && (!S.p.l || l.id === S.p.l));
+  const rows = [['الطالبة', 'الفصل', ...lessons.flatMap(l => [l.title + ' (أفضل %)', 'المحاولات']), 'الحالة']];
+  for (const u of students().filter(u => (!c || u.classId === c) && lessons.some(l => lessonAud(l).some(x => x.id === u.id)))) { let d = 0; const cells = lessons.flatMap(l => { if (!lessonAud(l).some(x => x.id === u.id)) return ['-', '-']; const p = (S.pracs || []).find(p => p.lessonId === l.id && p.uid === u.id); if (p) d++; return p ? [p.best, p.attempts] : ['لم تتدرب', 0]; }); rows.push([u.name, clsName(u.classId), ...cells, d ? 'تدربت' : 'لم تتدرب']); }
+  downloadCSV('تقرير-التدريب', rows);
+};
+A.trRemind = async () => {
+  const c = S.p.c || ''; const lessons = (S.lessons || []).filter(l => l.status === 'published' && l.id !== '__preview' && (!c || (l.classIds || []).includes(c)) && (!S.p.l || l.id === S.p.l));
+  const none = students().filter(u => (!c || u.classId === c) && lessons.some(l => lessonAud(l).some(x => x.id === u.id)) && !(S.pracs || []).some(p => p.uid === u.id && lessons.some(l => l.id === p.lessonId)));
+  if (!none.length || !await ask(`إرسال تذكير لـ ${none.length} طالبة؟`, 'تصل كل طالبة رسالة خاصة تدعوها لفتح قسم التدريب.', 'إرسال')) return;
+  safe(async () => { for (const u of none) await DB.add('messages', { from: S.user.uid, fromName: S.me.name, to: u.id, toName: u.name, kind: 'msg', subject: 'تذكير بالتدريب', body: `عزيزتي ${u.name}، تنتظرك دروس تدريبية في قسم «التدريب»: ${lessons.filter(l => lessonAud(l).some(x => x.id === u.id)).map(l => '«' + l.title + '»').join('، ')}. تدرّبي واحصلي على شهادة الإتمام!`, createdAt: now(), readBy: [] }); }, 'أُرسل التذكير');
+};
+
+/* ---------- تدريب نافس: القراءة، الثالث المتوسط (نصوص وأسئلة أصيلة على نمط الاختبار) ---------- */
+const NQ = (id, tag, text, example, ch, ok, explain) => ({ id, type: 'mcq', tag, text, example, choices: ch.map((t, i) => ({ id: 'abcd'[i], t })), correct: 'abcd'[ok], explain });
+const NT = (id, tag, text, ok, explain) => ({ id, type: 'tf', tag, text, example: '', correct: ok ? 'true' : 'false', explain });
+const NAFS_SKILLS = { type: 'tabs', title: 'مستويات أسئلة القراءة في نافس', items: [
+  { name: 'الفهم المباشر', badge: 'الإجابة في النص', rule: 'أسئلة إجابتها مكتوبة في النص بلفظها أو بمعناها: تفصيلة، رقم، سبب مذكور، ترتيب أحداث.\nاستراتيجيتك: حدّدي الكلمة المفتاحية في السؤال، ثم ابحثي عنها في الفقرات.', example: 'ما الذي يساعد أوراق النخلة على تقليل تبخّر الماء؟', irab: 'الإجابة مذكورة صراحة في الفقرة الثانية: الطبقة الشمعية.' },
+  { name: 'الاستنتاج والتفسير', badge: 'اربطي بين المعلومات', rule: 'أسئلة لا تجدين إجابتها حرفيًا، بل تستنتجينها بربط جملتين أو أكثر: الفكرة الرئيسة، المعنى من السياق، السبب غير المصرّح به، دلالة التعبير المجازي.\nاستراتيجيتك: اقرئي ما قبل الجملة وما بعدها، واستبعدي الخيارات التي لا يدعمها النص.', example: 'لماذا كان التمر رفيق القوافل؟', irab: 'نربط بين «يُحفظ شهورًا» و«طاقة سريعة» فنستنتج السبب.' },
+  { name: 'التقويم والنقد', badge: 'احكمي على النص', rule: 'أسئلة تطلب الحكم على النص: غرض الكاتب، الحقيقة والرأي، قوة الدليل، العنوان الأنسب، نوع النص.\nاستراتيجيتك: الرأي يكثر فيه «أرى، أعتقد، الأفضل، يجب»، والحقيقة يمكن التحقق منها.', example: '«وأرى أن الحل ليس في هجر الشاشة»', irab: 'هذه العبارة رأي لأنها تعبّر عن وجهة نظر الكاتب.' }] };
+const NAFS_TREE = { type: 'tree', title: 'كيف أجيب عن سؤال القراءة؟', intro: 'اتبعي الأسئلة لتختاري الاستراتيجية المناسبة.', root: { q: 'هل يمكن أن أضع إصبعي على الإجابة في النص؟', yesLabel: 'نعم، الإجابة مذكورة', noLabel: 'لا، غير مذكورة نصًّا', yes: { result: 'سؤال فهم مباشر', rule: 'ارجعي إلى الفقرة، وطابقي الكلمة المفتاحية', example: 'ابحثي عن كلمة السؤال في الفقرات ثم اقرئي الجملة كاملة.' }, no: { q: 'هل يطلب حكمًا على النص أو الكاتب؟', yesLabel: 'نعم', noLabel: 'لا', yes: { result: 'سؤال تقويم ونقد', rule: 'فكّري في غرض الكاتب وأدلته ونوع العبارة', example: 'اسألي نفسك: لماذا كتب الكاتب هذا؟ وهل هي حقيقة أم رأي؟' }, no: { result: 'سؤال استنتاج', rule: 'اربطي جملتين أو أكثر واستبعدي غير المدعوم', example: 'اقرئي ما قبل الجملة وما بعدها، ثم اختاري ما يدعمه النص فقط.' } } } };
+const NAFS_CARDS = { type: 'cards', title: 'بطاقات الاستراتيجيات', intro: 'فكّري: كيف تجيبين عن هذا النوع؟ ثم اقلبي البطاقة.', items: [
+  { sentence: 'ما الفكرة الرئيسة للفقرة؟', word: 'الفكرة الرئيسة', answer: 'ابحثي عن الجملة التي تشمل كل ما في الفقرة، لا عن تفصيلة واحدة منها.' },
+  { sentence: 'ما معنى الكلمة كما وردت في النص؟', word: 'معنى', answer: 'ضعي كل خيار مكان الكلمة في الجملة، والمعنى الذي يستقيم به السياق هو الصحيح.' },
+  { sentence: 'ما غرض الكاتب من النص؟', word: 'غرض', answer: 'إخبار وتعريف، أو إقناع برأي، أو سرد قصة وإمتاع. انظري إلى أسلوب النص كله.' },
+  { sentence: 'أيّ العبارات الآتية رأي؟', word: 'رأي', answer: 'الرأي وجهة نظر قد يخالفها غيرك، والحقيقة يمكن إثباتها.' },
+  { sentence: 'ما العنوان الأنسب للنص؟', word: 'العنوان', answer: 'اختاري العنوان الذي يغطي النص كله، واحذري العنوان الذي يناسب فقرة واحدة فقط.' },
+  { sentence: 'ماذا تفيد «لذلك» في الجملة؟', word: 'لذلك', answer: 'الروابط تكشف العلاقات: لذلك = نتيجة، لأنّ = سبب، لكنّ وغير أنّ = استدراك، مثل = تمثيل.' }] };
+
+const TPL_NAFS1 = { title: 'نافس القراءة ١: النص المعلوماتي', subtitle: 'كيف تستخرجين المعلومة وتستنتجين ما وراءها؟', grade: 'نافس · القراءة · الثالث المتوسط', badgeWord: 'اقرئي', passPct: 80, shuffle: false,
+  blocks: [ { type: 'rule', title: 'قبل أن تبدئي', text: 'في اختبار نافس للقراءة تقرئين نصًّا ثم تجيبين عن أسئلة تقيس فهمك له.\nاقرئي العنوان أولًا، ثم النص كاملًا قراءة سريعة، ثم اقرئي السؤال وارجعي إلى الفقرة المناسبة. لا تعتمدي على معلوماتك السابقة، بل على ما في النص.' }, NAFS_SKILLS, NAFS_TREE, NAFS_CARDS,
+    { type: 'passage', kind: 'نص معلوماتي', title: 'النخلة: شجرة العطاء', text: `تُعدّ النخلة من أقدم الأشجار التي عرفها الإنسان في الجزيرة العربية؛ فقد رافقته في حلّه وترحاله، وكانت مصدرًا لغذائه ومسكنه وأدواته. ولا يكاد يخلو بيت قديم في نجد أو الأحساء أو المدينة المنورة من نخلة تظلّل فناءه.
+
+وتتميّز النخلة بقدرتها العجيبة على تحمّل الظروف القاسية؛ فجذورها تمتد عميقًا في باطن الأرض بحثًا عن الماء، وأوراقها الصلبة المغطاة بطبقة شمعية تقلّل تبخّر الماء في أشد أيام الصيف حرارة. لذلك تبقى خضراء حين تذبل نباتات كثيرة حولها.
+
+أما ثمرها فهو التمر، الغذاء الذي سمّاه الأقدمون زاد المسافر؛ فهو غني بالسكريات التي تمنح الجسم طاقة سريعة، وبالألياف والمعادن. ويمكن حفظه شهورًا طويلة دون أن يفسد، وهذا ما جعله رفيق القوافل في رحلاتها الطويلة عبر الصحراء.
+
+ولم يكن الإنسان يرمي شيئًا من النخلة؛ فمن جذوعها صنع سقوف البيوت، ومن سعفها نسج الحُصُر والسلال والمراوح، ومن ليفها فتل الحبال، ومن نواها صنع علفًا للماشية. فكانت النخلة بحقّ مصنعًا متكاملًا يقف في وسط الواحة.
+
+واليوم تحتل المملكة العربية السعودية مكانة متقدمة بين الدول المنتجة للتمور في العالم، وتنتج مزارعها أصنافًا كثيرة، من أشهرها الخلاص والسكري والعجوة والبرحي. وتسعى الجهات المختصة إلى تطوير زراعتها وتصنيع منتجاتها، لتبقى النخلة رمزًا للعطاء كما كانت منذ القدم.` } ],
+  practice: [
+    NQ('a1', 'الفهم المباشر', 'ما الذي يساعد أوراق النخلة على تقليل تبخّر الماء؟', '', ['الطبقة الشمعية التي تغطيها', 'جذورها العميقة', 'ظلّ البيوت القديمة', 'كثرة سعفها'], 0, 'الإجابة مذكورة في الفقرة الثانية: «أوراقها الصلبة المغطاة بطبقة شمعية تقلّل تبخّر الماء».'),
+    NQ('a2', 'المعنى من السياق', 'معنى كلمة «ترحاله» في الفقرة الأولى:', 'رافقته في حلّه وترحاله', ['سفره وتنقّله', 'إقامته واستقراره', 'عمله وكسبه', 'فرحه وسروره'], 0, 'جاءت «ترحاله» مقابل «حلّه» أي إقامته، فمعناها: سفره وتنقّله.'),
+    NQ('a3', 'الفكرة الرئيسة', 'الفكرة الرئيسة للفقرة الرابعة:', '', ['استفادة الإنسان من أجزاء النخلة كلها', 'صناعة الحبال من الليف', 'موقع النخلة في وسط الواحة', 'تغذية الماشية بالنوى'], 0, 'الفقرة كلها تعدّد منافع أجزاء النخلة، والخيارات الأخرى تفاصيل جزئية منها.'),
+    NQ('a4', 'الاستنتاج', 'نستنتج من الفقرة الثالثة أن التمر كان رفيق القوافل لأنه:', '', ['يُحفظ مدة طويلة ويمنح طاقة سريعة', 'رخيص الثمن', 'ينمو في الطريق', 'خفيف الوزن فقط'], 0, 'بربط «يمنح الجسم طاقة سريعة» مع «يمكن حفظه شهورًا طويلة» نصل إلى السبب.'),
+    NQ('a5', 'التعبير المجازي', 'وصف الكاتب النخلة بأنها «مصنع متكامل» يدل على:', '', ['كثرة منافعها وتنوّعها', 'ضخامة حجمها', 'وجود آلات حولها', 'صعوبة زراعتها'], 0, 'التشبيه بالمصنع يوحي بأنها تقدّم منتجات كثيرة متنوعة.'),
+    NQ('a6', 'العلاقات', 'ما نتيجة امتداد جذور النخلة عميقًا في الأرض؟', '', ['وصولها إلى الماء في باطن الأرض', 'سقوط سعفها', 'زيادة حلاوة التمر', 'صغر حجم الأوراق'], 0, 'النص يقول: «تمتد عميقًا في باطن الأرض بحثًا عن الماء».'),
+    NT('a7', 'الفهم المباشر', 'ذكر النص أن نوى التمر كان يُستعمل علفًا للماشية.', true, 'صحيح، في الفقرة الرابعة: «ومن نواها صنع علفًا للماشية».'),
+    NQ('a8', 'الفكرة الرئيسة', 'الفكرة العامة للنص كله:', '', ['النخلة شجرة عظيمة النفع قديمًا وحديثًا', 'طرق زراعة النخيل الحديثة', 'أشهر أصناف التمور', 'أسباب تحمّل النخلة للحرارة'], 0, 'الفكرة العامة تشمل كل الفقرات، أما بقية الخيارات فتخص فقرة واحدة.'),
+    NQ('a9', 'غرض الكاتب', 'غرض الكاتب من النص:', '', ['التعريف بالنخلة وإبراز قيمتها', 'إقناع القارئ بشراء التمر', 'سرد قصة مسافر', 'وصف رحلة في الصحراء'], 0, 'النص معلوماتي يعرض حقائق عن النخلة ومنافعها.'),
+    NQ('a10', 'العلاقات', 'كلمة «لذلك» في الفقرة الثانية تدل على:', 'لذلك تبقى خضراء', ['نتيجة', 'استدراك', 'تمثيل', 'مقارنة'], 0, 'بقاؤها خضراء نتيجة لما قبلها من صفات الجذور والأوراق.'),
+    NQ('a11', 'التقويم', 'العنوان الأنسب للفقرة الخامسة:', '', ['النخلة في الحاضر', 'فوائد التمر الغذائية', 'بيوت الطين القديمة', 'القوافل في الصحراء'], 0, 'الفقرة الخامسة تتحدث عن مكانة النخلة اليوم.'),
+    NT('a12', 'الاستنتاج', 'يُفهم من النص أن النخلة تحتاج إلى ماء كثير على سطح الأرض لتبقى خضراء.', false, 'خطأ، النص يذكر أنها تبحث عن الماء في باطن الأرض وتقلّل تبخّره، فهي تتحمّل قلّته.') ] };
+
+const TPL_NAFS2 = { title: 'نافس القراءة ٢: النص الحجاجي', subtitle: 'كيف تميّزين الرأي من الحقيقة وتكتشفين غرض الكاتب؟', grade: 'نافس · القراءة · الثالث المتوسط', badgeWord: 'رأي', passPct: 80, shuffle: false,
+  blocks: [ { type: 'tabs', title: 'أدوات قراءة النص الحجاجي', items: [
+      { name: 'القضية', badge: 'عمّ يتحدث؟', rule: 'القضية هي المسألة التي يناقشها الكاتب، وغالبًا تُطرح في المقدمة بسؤال أو مشكلة.', example: 'هل تُغني الشاشة عن الكتاب؟', irab: 'هذه هي القضية التي يدور حولها النص.' },
+      { name: 'الرأي والحقيقة', badge: 'ميّزي بينهما', rule: 'الحقيقة: معلومة يمكن التحقق منها.\nالرأي: وجهة نظر شخصية، ومن علاماته: أرى، أعتقد، الأفضل، ينبغي.', example: 'وأرى أن الحل في أن نتعلم كيف نقرأ.', irab: 'رأي، لأنه يعبّر عن موقف الكاتب ويمكن أن يخالفه غيره.' },
+      { name: 'الدليل', badge: 'بماذا أقنعنا؟', rule: 'الدليل ما يدعم به الكاتب رأيه: مثال، أو مقارنة، أو حقيقة، أو تجربة.', example: 'بضغطة زر نصل إلى موسوعات كاملة.', irab: 'دليل على أن الأجهزة قرّبت المعرفة.' }] },
+    { type: 'note', title: 'الروابط مفاتيح الفهم', text: 'غير أنّ، لكنّ، بيد أنّ: استدراك ومخالفة لما قبلها.\nلذلك، فـ، ولهذا: نتيجة.\nلأنّ، إذ، بسبب: تعليل.\nبل: إضراب، أي ترك الرأي الأول إلى رأي آخر.' }, NAFS_TREE,
+    { type: 'passage', kind: 'نص حجاجي', title: 'هل تُغني الشاشة عن الكتاب؟', text: `يقضي كثير من الطلاب اليوم ساعات أمام الشاشات، يتنقّلون بين مقاطع قصيرة ورسائل سريعة، حتى صار بعضهم يرى أن الكتاب الورقي قد انتهى زمنه. فهل هذا الرأي صحيح؟
+
+لا شك أن الأجهزة الذكية قرّبت المعرفة إلينا؛ فبضغطة زر نصل إلى موسوعات ومكتبات كاملة، ونقرأ الخبر لحظة وقوعه. وهذه نعمة كبيرة لم تُتح لمن سبقونا.
+
+غير أن القراءة السريعة المتقطّعة تختلف عن القراءة العميقة؛ فالقارئ أمام الشاشة كثيرًا ما يقفز بين الأسطر، وتقاطعه الإشعارات، فيأخذ من النص قشرته ويترك لبّه. أما القارئ المتأنّي فيعيش مع الكتاب، ويتأمل أفكاره، ويحاورها في نفسه.
+
+وأرى أن الحل ليس في هجر الشاشة ولا في تقديس الورق، بل في أن نتعلم كيف نقرأ. فالمهم أن نخصص كل يوم وقتًا هادئًا نقرأ فيه نصًّا طويلًا بتركيز، سواء أكان على ورق أم على شاشة، وأن نسأل أنفسنا بعد القراءة: ماذا فهمت؟ وماذا تعلّمت؟
+
+إن الأمم التي تقرأ تتقدّم، والقراءة التي تصنع الفرق هي القراءة الواعية، لا عدد الصفحات التي تمرّ عليها العيون.` } ],
+  practice: [
+    NQ('b1', 'الفكرة الرئيسة', 'القضية التي يناقشها النص:', '', ['المقارنة بين القراءة السريعة على الشاشات والقراءة العميقة', 'تاريخ صناعة الكتاب', 'أضرار الأجهزة على الصحة', 'طرق إنشاء المكتبات'], 0, 'طرح الكاتب القضية في الفقرة الأولى ثم ناقشها حتى النهاية.'),
+    NQ('b2', 'التقويم', 'رأي الكاتب في النص:', '', ['الأهم أن نتعلم القراءة الواعية مهما كانت الوسيلة', 'الكتاب الورقي أفضل دائمًا من الشاشة', 'الشاشات قضت على المعرفة', 'يجب ترك الأجهزة الذكية'], 0, 'صرّح الكاتب برأيه في الفقرة الرابعة: الحل أن نتعلم كيف نقرأ.'),
+    NQ('b3', 'الحقيقة والرأي', 'أيّ العبارات الآتية تمثّل رأيًا؟', '', ['«وأرى أن الحل ليس في هجر الشاشة»', '«بضغطة زر نصل إلى موسوعات»', '«يقضي كثير من الطلاب ساعات أمام الشاشات»', '«نقرأ الخبر لحظة وقوعه»'], 0, 'كلمة «أرى» علامة على وجهة نظر شخصية، والبقية يمكن التحقق منها.'),
+    NQ('b4', 'التعبير المجازي', 'المقصود بقوله «يأخذ من النص قشرته ويترك لبّه»:', '', ['يفهم ظاهر النص ويفوته جوهره', 'يقرأ الكتب الورقية فقط', 'يحفظ النص كاملًا', 'يترك القراءة نهائيًا'], 0, 'القشرة هي الظاهر واللبّ هو الجوهر، فهو يكتفي بالسطح.'),
+    NQ('b5', 'العلاقات', '«غير أنّ» في بداية الفقرة الثالثة تفيد:', '', ['الاستدراك', 'التعليل', 'النتيجة', 'التمثيل'], 0, 'بعد أن ذكر فوائد الأجهزة استدرك بذكر ما يخالفها.'),
+    NQ('b6', 'الفهم المباشر', 'استدلّ الكاتب على فائدة الأجهزة الذكية بـ:', '', ['سهولة الوصول إلى المعرفة والأخبار فورًا', 'رخص أسعارها', 'جمال تصميمها', 'كثرة الإشعارات'], 0, 'في الفقرة الثانية: «بضغطة زر نصل إلى موسوعات… ونقرأ الخبر لحظة وقوعه».'),
+    NQ('b7', 'غرض الكاتب', 'الغرض من السؤال في نهاية الفقرة الأولى:', 'فهل هذا الرأي صحيح؟', ['إثارة انتباه القارئ وطرح القضية', 'طلب معلومة من القارئ', 'السخرية من الطلاب', 'إنهاء النص'], 0, 'السؤال هنا لا ينتظر جوابًا مباشرًا، بل يمهّد لمناقشة القضية.'),
+    NT('b8', 'التقويم', 'يدعو الكاتب إلى ترك الأجهزة الذكية تمامًا.', false, 'خطأ، فهو يقول إن الحل «ليس في هجر الشاشة ولا في تقديس الورق».'),
+    NQ('b9', 'الاستنتاج', 'من صفات القارئ المتأنّي كما يُفهم من النص:', '', ['يتأمل الأفكار ويحاورها', 'يقرأ أكبر عدد من الصفحات', 'يتنقل بين المقاطع القصيرة', 'يقرأ والإشعارات تقاطعه'], 0, 'الفقرة الثالثة: «يتأمل أفكاره، ويحاورها في نفسه».'),
+    NQ('b10', 'بنية النص', 'الفقرة التي تضمّنت الحلّ الذي يقترحه الكاتب:', '', ['الرابعة', 'الأولى', 'الثانية', 'الثالثة'], 0, 'الفقرة الرابعة تبدأ بـ«وأرى أن الحل…».'),
+    NQ('b11', 'التقويم', 'عنوان آخر مناسب للنص:', '', ['كيف نقرأ؟', 'تاريخ الكتاب', 'أخطار الإنترنت', 'مكتبات العالم'], 0, 'النص يدور حول طريقة القراءة الواعية، وهذا العنوان يشمله كله.'),
+    NT('b12', 'الاستنتاج', 'يرى الكاتب أن عدد الصفحات المقروءة هو مقياس القراءة النافعة.', false, 'خطأ، فهو يقول في الخاتمة: القراءة الواعية «لا عدد الصفحات التي تمرّ عليها العيون».') ] };
+
+const TPL_NAFS3 = { title: 'نافس القراءة ٣: النص الأدبي', subtitle: 'كيف تقرئين القصة وتكتشفين شخصياتها وقيمتها؟', grade: 'نافس · القراءة · الثالث المتوسط', badgeWord: 'قصة', passPct: 80, shuffle: false,
+  blocks: [ { type: 'tabs', title: 'عناصر القصة', items: [
+      { name: 'الشخصيات', badge: 'من؟', rule: 'الشخصية الرئيسة تدور حولها الأحداث، والثانوية تساعد في تطويرها. انتبهي لأقوال الشخصية وأفعالها لتعرفي صفاتها.', example: 'ابتسم الجدّ ابتسامة هادئة.', irab: 'نستنتج من الابتسامة الهادئة صفة الحكمة والاتزان.' },
+      { name: 'الأحداث', badge: 'ماذا حدث؟', rule: 'تسير الأحداث من بداية إلى عقدة ثم حلّ. أسئلة الترتيب تحتاج أن تعودي إلى النص وتتبعي الزمن.', example: 'مرّت الأعوام، ونجح سالم…', irab: 'عبارة «مرّت الأعوام» تدل على انتقال زمني.' },
+      { name: 'القيمة', badge: 'ماذا نتعلم؟', rule: 'القيمة هي الدرس الذي يريد الكاتب إيصاله، وغالبًا تظهر في الخاتمة أو في قول إحدى الشخصيات.', example: 'العلم لا يورَّث بالمال، بل بالهمّة.', irab: 'هذه الجملة تلخّص قيمة القصة.' }] }, NAFS_CARDS,
+    { type: 'passage', kind: 'نص أدبي (قصة)', title: 'مفتاح الجدّ', text: `كان سالم يزور جدّه كل جمعة في بيته القديم ذي الباب الخشبي الأزرق. وفي إحدى الزيارات لاحظ أن جدّه يحمل في جيبه مفتاحًا صغيرًا صدئًا لا يفارقه أبدًا.
+
+سأله سالم بفضول: «يا جدّي، ما هذا المفتاح؟ إنه لا يفتح أيّ باب في البيت!». ابتسم الجدّ ابتسامة هادئة وقال: «سأخبرك حين تكبر قليلًا».
+
+مرّت الأعوام، ونجح سالم في دراسته بتفوّق. وفي يوم تخرّجه من المرحلة المتوسطة ناداه جدّه، وأخرج المفتاح الصغير ووضعه في كفّه، وقال: «هذا مفتاح صندوق خشبي كان أبي يحفظ فيه دفاتره. كان رجلًا فقيرًا، لكنه علّم نفسه القراءة على ضوء السراج، ثم علّم أهل الحيّ كلّه».
+
+فتح سالم الصندوق، فوجد دفاتر صفراء مكتوبة بخط جميل، فيها حِكَم وأشعار ودروس. أمسك أول دفتر بيدين مرتجفتين، وأحسّ كأن جدّه الأكبر يبتسم له من بين السطور.
+
+قال الجدّ: «لم أعطك المفتاح لتفتح الصندوق فقط، بل لتفتح به طريقك. العلم يا بنيّ لا يورَّث بالمال، بل بالهمّة». ومنذ ذلك اليوم صار سالم يكتب في دفتر خاص به كلّ ما يتعلّمه.` } ],
+  practice: [
+    NQ('c1', 'الفهم المباشر', 'الشخصية الرئيسة في القصة:', '', ['سالم', 'الجدّ الأكبر', 'أهل الحيّ', 'المعلم'], 0, 'الأحداث كلها تدور حول سالم من البداية إلى النهاية.'),
+    NQ('c2', 'الاستنتاج', 'لماذا أجّل الجدّ إخبار سالم بسرّ المفتاح؟', '', ['لأنه أراد أن يكبر سالم ليدرك قيمته', 'لأنه نسي قصة المفتاح', 'لأنه أضاع الصندوق', 'لأن سالمًا لم يسأله'], 0, 'قال الجد: «سأخبرك حين تكبر قليلًا»، ثم أخبره بعد أن نضج وتفوّق.'),
+    NQ('c3', 'المعنى من السياق', 'معنى «السراج» في الفقرة الثالثة:', 'علّم نفسه القراءة على ضوء السراج', ['المصباح', 'الشمس', 'النافذة', 'القمر'], 0, 'السراج مصباح كان يُستعمل للإضاءة قديمًا، ويدل عليه قوله «ضوء».'),
+    NQ('c4', 'الاستنتاج', 'تعبير «بيدين مرتجفتين» يدلّ على شعور:', '', ['التأثّر والرهبة', 'الغضب', 'الملل', 'الخوف من العقاب'], 0, 'ارتجاف اليدين أمام دفاتر الجد الأكبر يعبّر عن التأثر العميق.'),
+    NQ('c5', 'القيمة', 'القيمة التي تدعو إليها القصة:', '', ['العلم يُنال بالاجتهاد لا بالمال', 'المحافظة على الأشياء القديمة', 'زيارة الأقارب يوم الجمعة', 'جمع المفاتيح'], 0, 'صرّح بها الجد في الخاتمة: «العلم لا يورَّث بالمال، بل بالهمّة».'),
+    NQ('c6', 'ترتيب الأحداث', 'أيّ الأحداث الآتية وقع أولًا؟', '', ['ملاحظة سالم للمفتاح في جيب جدّه', 'فتح سالم للصندوق', 'تخرّج سالم من المرحلة المتوسطة', 'كتابة سالم في دفتره الخاص'], 0, 'القصة بدأت بملاحظة المفتاح في إحدى الزيارات.'),
+    NQ('c7', 'التعبير المجازي', 'المقصود بقول الجدّ «لتفتح به طريقك»:', '', ['لتبني مستقبلك بالعلم والاجتهاد', 'لتفتح باب البيت الأزرق', 'لتسافر بعيدًا', 'لتبيع الصندوق'], 0, 'المفتاح هنا رمز للعلم الذي يفتح أبواب المستقبل.'),
+    NT('c8', 'الفهم المباشر', 'كان الجدّ الأكبر رجلًا غنيًّا.', false, 'خطأ، قال الجدّ: «كان رجلًا فقيرًا».'),
+    NQ('c9', 'الاستنتاج', 'اختار الجدّ يوم التخرّج لإعطاء المفتاح لأنه:', '', ['مناسبة تدل على اجتهاد سالم ونضجه', 'يوم الجمعة', 'يوم ميلاد الجد', 'آخر يوم في الإجازة'], 0, 'التخرج بتفوق دليل على أن سالمًا أصبح أهلًا لهذا الإرث.'),
+    NQ('c10', 'الفهم المباشر', 'ما التغيّر الذي حدث لسالم في نهاية القصة؟', '', ['صار يدوّن كل ما يتعلّمه في دفتر خاص', 'ترك الدراسة', 'باع الدفاتر', 'انتقل إلى بيت جدّه'], 0, 'الجملة الأخيرة: «صار سالم يكتب في دفتر خاص به كلّ ما يتعلّمه».'),
+    NT('c11', 'التقويم', 'النص قصة لأن فيه شخصيات وأحداثًا تتطوّر عبر الزمن.', true, 'صحيح، تتوافر فيه عناصر القصة: الشخصيات والأحداث والزمان والمكان.'),
+    NQ('c12', 'التقويم', 'العنوان الأنسب للقصة بعد «مفتاح الجدّ»:', '', ['مفتاح العلم', 'الباب الأزرق', 'صندوق المال', 'زيارة الجمعة'], 0, 'المفتاح في القصة رمز للعلم، وهو محور الحدث والقيمة.') ] };
+Object.assign(LESSON_TPLS, { nafs1: TPL_NAFS1, nafs2: TPL_NAFS2, nafs3: TPL_NAFS3 });
+
+A.nafsPack = async () => {
+  const cls = $$('.np-c:checked').map(x => x.value); if (!cls.length) return toast('اختاري فصلًا واحدًا على الأقل');
+  const exist = (S.lessons || []).filter(l => /^نافس القراءة/.test(l.title)).length;
+  closeModal(); if (!await ask('نشر حزمة نافس للقراءة؟', `ثلاثة دروس تُنشر لـ: ${cls.map(clsName).join('، ')}${exist ? `<br>تنبيه: يوجد ${exist} من دروس نافس منشورة مسبقًا، وستُضاف نسخ جديدة.` : ''}`, 'نشر')) return;
+  safe(async () => {
+    for (const [i, t] of [TPL_NAFS1, TPL_NAFS2, TPL_NAFS3].entries()) { const d = { ...newLesson(), ...clone(t), classIds: cls, studentIds: [], audience: cls.map(c => 'c:' + c), status: 'published', createdBy: S.user.uid, createdAt: now() + i, updatedAt: now() }; await DB.set('lessons', rid(16), d); }
+    for (const c of cls) await DB.add('messages', { from: S.user.uid, fromName: S.me.name, to: 'class:' + c, toName: clsName(c), kind: 'msg', subject: 'تدريب نافس: القراءة', body: 'أضافت معلمتك ثلاثة دروس تدريبية استعدادًا لاختبار نافس في القراءة: النص المعلوماتي، والنص الحجاجي، والنص الأدبي. تجدينها في قسم «التدريب». تدرّبي واحصلي على شهادات الإتمام!', createdAt: now(), readBy: [] });
+    await reload(); go('lessons');
+  }, 'نُشرت حزمة نافس');
+};
