@@ -65,6 +65,20 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'lessonId', 'firstScore', 'name', 'classId']));
       allow delete: if isAdmin();
     }
+    // مسار نافس: الصفحة العامة تُقرأ دون تسجيل دخول (أرقام مجمعة فقط)
+    match /nafes/{d} {
+      allow read: if d == 'public' || signedIn();
+      allow write: if isAdmin();
+    }
+    match /nafesRes/{rid} {
+      allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isStudent() && request.resource.data.uid == request.auth.uid && rid == request.resource.data.stage + '_' + request.auth.uid
+        && request.resource.data.rubric == null;
+      allow update: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid
+        && !(resource.data.stage in ['pre', 'post'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'stage', 'firstPct', 'rubric', 'feedback', 'classId']));
+      allow delete: if isAdmin();
+    }
     match /tasks/{tid} {
       allow read: if isStaff() || (isStudent() && (('c:' + me().classId) in resource.data.audience || ('u:' + request.auth.uid) in resource.data.audience));
       allow write: if isAdmin();

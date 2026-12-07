@@ -113,13 +113,15 @@ const BOOK = `<svg class="big book" viewBox="0 0 350 250" role="img" aria-label=
 /* ---------------- shell ---------------- */
 function navItems() {
   const pend = pendingReviews().length, appr = S.quizzes.filter(q => q.status === 'pending').length, unread = unreadCount();
-  if (S.me.role === 'student') return [['dash', 'home', 'الرئيسية'], ['tlist', 'spark', 'التدريب', (S.lessons || []).filter(l => !myPrac(l.id)).length], ['myperf', 'mic', 'الإلقاء', (S.tasks || []).filter(t => t.status !== 'closed' && (!myPerf(t.id) || myPerf(t.id).needsRetry)).length], ['myres', 'chart', 'نتائجي'], ['msgs', 'msg', 'الرسائل', unread], ['mycerts', 'cert', 'شهاداتي']];
-  const it = [['dash', 'home', 'الرئيسية'], ['quizzes', 'quiz', 'الاختبارات'], ['lessons', 'spark', 'التدريب'], ['review', 'review', 'المراجعة', pend], ['perform', 'mic', 'الإلقاء'], ['reports', 'chart', 'التقارير'], ['students', 'users', 'الطلاب'], ['msgs', 'msg', 'الرسائل', unread]];
+  if (S.me.role === 'student') return [['dash', 'home', 'الرئيسية'], ['tlist', 'spark', 'التدريب', (S.lessons || []).filter(l => !myPrac(l.id)).length], ['nafes', 'chart', 'نافس'], ['myperf', 'mic', 'الإلقاء', (S.tasks || []).filter(t => t.status !== 'closed' && (!myPerf(t.id) || myPerf(t.id).needsRetry)).length], ['myres', 'chart', 'نتائجي'], ['msgs', 'msg', 'الرسائل', unread], ['mycerts', 'cert', 'شهاداتي']];
+  const it = [['dash', 'home', 'الرئيسية'], ['quizzes', 'quiz', 'الاختبارات'], ['lessons', 'spark', 'التدريب'], ['nafes', 'chart', 'نافس'], ['review', 'review', 'المراجعة', pend], ['perform', 'mic', 'الإلقاء'], ['reports', 'chart', 'التقارير'], ['students', 'users', 'الطلاب'], ['msgs', 'msg', 'الرسائل', unread]];
   if (isAdmin()) it.splice(2, 0, ['approvals', 'shield', 'الاعتمادات', appr]), it.push(['certs', 'cert', 'الشهادات'], ['classes', 'class', 'الفصول'], ['delegates', 'users', 'المفوضون', S.users.filter(u => u.role === 'pending_delegate').length], ['settings', 'gear', 'الإعدادات']);
   return it;
 }
 function render() {
   const root = $('#app');
+  if (isPub()) { document.body.classList.add('pubmode'); root.innerHTML = viewPublic(); afterRender(); return; }
+  document.body.classList.remove('pubmode');
   if (!S.ready) { root.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center"><div class="center">${ART.replace('class="art"', 'style="width:180px;color:var(--brand)"')}<p class="muted" style="margin-top:12px">جارٍ التحميل…</p></div></div>`; return; }
   if (S.fatal) { root.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;padding:20px"><div class="card col" style="max-width:560px"><h2>تعذر فتح الحساب</h2><p class="muted">صوّر هذه الرسالة وأرسلها للدعم الفني:</p><pre dir="ltr" style="white-space:pre-wrap;background:var(--surface2);padding:12px;border-radius:12px;font-size:13px">${esc(S.fatal)}</pre><p class="small muted" dir="ltr">${esc(S.user?.email || '')} · verified: ${S.user?.emailVerified}</p><div class="row"><button class="btn" onclick="location.reload()">إعادة المحاولة</button><button class="btn ghost" data-a="logout">خروج</button></div></div></div>`; return; }
   if (!S.user || !S.me || S.me.role === 'pending_delegate' || S.me.active === false || S.gate) { root.innerHTML = viewGate(); afterRender(); return; }
@@ -145,6 +147,7 @@ function viewGate() {
     form = `<div><h2>${m === 'in' ? 'تسجيل الدخول' : m === 'up' ? 'إنشاء حساب جديد' : 'استعادة كلمة المرور'}</h2><p class="muted" style="margin-top:6px">${m === 'up' ? 'للطلاب والمعلمين المتعاونين. بعد التسجيل تختار فصلك.' : m === 'in' ? 'أهلًا بعودتك' : 'نرسل لك رابطًا لتعيين كلمة مرور جديدة'}</p></div>
     <form class="col" data-f="auth"><label class="f">${m === 'in' ? 'البريد الإلكتروني أو رقم الطالب' : 'البريد الإلكتروني'}<input class="in" id="a-email" type="${m === 'in' ? 'text' : 'email'}" autocomplete="username" required dir="ltr"></label>${m !== 'reset' ? `<label class="f">كلمة المرور<input class="in" id="a-pass" type="password" autocomplete="${m === 'up' ? 'new-password' : 'current-password'}" required minlength="6" dir="ltr"></label>` : ''}${m === 'up' ? `<label class="f">تأكيد كلمة المرور<input class="in" id="a-pass2" type="password" autocomplete="new-password" required dir="ltr"></label>` : ''}<p id="a-err" class="small" style="color:var(--bad);min-height:1.2em"></p><button class="btn" type="submit">${m === 'in' ? 'دخول' : m === 'up' ? 'إنشاء الحساب' : 'إرسال الرابط'}</button></form>
     <div class="row sp small">${m !== 'in' ? `<button class="btn ghost sm" data-a="authMode" data-m="in">لدي حساب</button>` : `<button class="btn ghost sm" data-a="authMode" data-m="up">حساب جديد</button><button class="btn ghost sm" data-a="authMode" data-m="reset">نسيت كلمة المرور</button>`}</div>
+    <a class="nf-gate" href="#nafes">${ico('chart', 'style="width:26px;height:26px;flex:none"')}<span class="grow"><b>مسار نافس للقراءة</b><small>اطّلاع الإدارة والمشرفات على الخطة والمؤشرات دون تسجيل دخول</small></span>${ico('back', 'style="width:18px;transform:scaleX(-1)"')}</a>
     ${!LIVE ? `<div class="card flat" style="background:var(--surface2)"><b>جرّب المعاينة مباشرة</b><p class="small muted" style="margin:4px 0 10px">بيانات تجريبية جاهزة لتشاهد كل الواجهات</p><div class="row"><button class="btn sm" data-a="demoLogin" data-r="admin">دخول كمعلم (المدير)</button><button class="btn sm acc" data-a="demoLogin" data-r="student">دخول كطالب</button><button class="btn sm ghost" data-a="demoLogin" data-r="delegate">دخول كمفوض</button></div></div>` : ''}`;
   } else if (LIVE && S.user.email === ADMIN_EMAIL && !S.user.emailVerified) {
     form = `<h2>تأكيد بريد المدير</h2><p class="muted">لحماية حساب المدير أرسلنا رابط تأكيد إلى <b dir="ltr">${esc(S.user.email)}</b>. افتح الرابط ثم اضغط الزر بالأسفل.</p><div class="row"><button class="btn" data-a="verified">تم التأكيد</button><button class="btn ghost" data-a="resendVerify">إعادة الإرسال</button><button class="btn ghost" data-a="logout">خروج</button></div>`;
@@ -298,5 +301,6 @@ async function boot() {
   render();
   if (LIVE) { try { await makeFirebase(); } catch (e) { $('#app').innerHTML = `<div class="empty"><h2>تعذر الاتصال بـ Firebase</h2><p>${esc(e.message)}</p></div>`; return; } }
   else { DB = makeLocal(); AUTH = makeLocalAuth(); }
+  if (isPub()) loadPublic();
   AUTH.onChange(u => onAuthed(u).catch(e => { console.error(e); S.ready = true; render(); toast('تعذر تحميل البيانات: ' + (e.code || e.message)); }));
 }
