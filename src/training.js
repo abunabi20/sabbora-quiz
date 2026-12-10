@@ -226,7 +226,7 @@ A.leSave = async el => {
   const L = S.le, st = el.dataset.s;
   if (!L.title.trim()) return toast('اكتبي عنوان الدرس'); if (st === 'published' && !L.classIds.length) return toast('اختاري فصلًا واحدًا على الأقل');
   for (const [i, q] of L.practice.entries()) if (!q.text.trim() || (q.type !== 'tf' && !q.correct)) return toast(`أكملي سؤال التدريب ${i + 1} وحددي إجابته`);
-  const d = clone(L); delete d.id; delete d._prev; d.status = st; d.audience = [...d.classIds.map(c => 'c:' + c), ...(d.studentIds || []).map(u => 'u:' + u)]; d.updatedAt = now();
+  const d = clone(L); delete d.id; delete d._prev; d.status = st; d.audience = st === 'published' ? [...d.classIds.map(c => 'c:' + c), ...(d.studentIds || []).map(u => 'u:' + u)] : []; d.updatedAt = now();
   if (JSON.stringify(d).length > 900000) return toast('الدرس كبير جدًا');
   await safe(async () => { const isNew = !L.id; const id = L.id || rid(16); await DB.set('lessons', id, { ...d, createdBy: S.user.uid, createdAt: L.createdAt || now() });
     if (st === 'published' && (isNew || lessonById(id)?.status !== 'published')) for (const c of d.classIds) await DB.add('messages', { from: S.user.uid, fromName: S.me.name, to: 'class:' + c, toName: clsName(c), kind: 'msg', subject: 'درس تدريبي جديد', body: `أضافت معلمتك درس «${d.title}» في قسم التدريب. تعلّمي وتدرّبي واحصلي على شهادة الإتمام!`, createdAt: now(), readBy: [] });
