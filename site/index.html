@@ -1405,28 +1405,46 @@ A.edSave = async el => {
 /* ---------------- AI (Gemini) ---------------- */
 const GEM_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
 let GEM_OK = null;
+const gemText = j => (j?.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+const gemJSON = j => { let t = gemText(j).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''); try { return JSON.parse(t); } catch { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1)); throw new Error('رد الذكاء الاصطناعي غير مكتمل، أعد المحاولة'); } };
+let GEM_LIST = null;
+async function gemModels(key) {
+  if (GEM_LIST) return GEM_LIST;
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`); const j = await r.json();
+    const ver = n => +(n.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] || 0);
+    GEM_LIST = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''))
+      .filter(n => /^gemini-/.test(n) && /flash|pro/.test(n) && !/image|tts|audio|live|embed|robotics|computer|exp|preview/.test(n))
+      .sort((a, b) => ver(b) - ver(a) || (/pro/.test(a) - /pro/.test(b)) || (/lite/.test(a) - /lite/.test(b)));
+  } catch { GEM_LIST = []; }
+  return GEM_LIST;
+}
 async function gemCall(key, model, body) {
-  const list = [...new Set([GEM_OK, model, ...GEM_MODELS].filter(Boolean))]; let last, busy = false;
+  const list = [...new Set([GEM_OK, model, ...(await gemModels(key)).slice(0, 6), ...GEM_MODELS].filter(Boolean))]; const errs = {}; let busy = false;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   for (let round = 0; round < 3; round++) {
+    busy = false;
     for (const m of list) {
+      if (errs[m] === 'gone') continue;
       let r, j;
       try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); j = await r.json().catch(() => ({})); }
-      catch (e) { last = 'تعذر الاتصال بخدمة Gemini، تأكد من الإنترنت'; busy = true; continue; }
-      if (r.ok && j.candidates?.[0]?.content?.parts?.[0]?.text) { if (m !== model && isAdmin?.()) { DB.get('settings', 'ai').then(d => d && d.key === key && DB.set('settings', 'ai', { ...d, model: m })).catch(() => {}); DB.get('settings', 'aiStudent').then(d => d && d.key === key && DB.set('settings', 'aiStudent', { ...d, model: m })).catch(() => {}); } GEM_OK = m; return j; }
-      last = j.error?.message || 'خطأ من Gemini';
-      if (r.status === 404 || /no longer available|not found|not supported|deprecated|update your code/i.test(last)) continue;
-      if (r.ok || [429, 500, 502, 503, 504].includes(r.status) || /high demand|overloaded|unavailable|try again|resource.?exhausted|quota/i.test(last)) { busy = true; continue; }
-      throw new Error(last);
+      catch (e) { errs[m] = 'تعذر الاتصال'; busy = true; continue; }
+      if (r.ok && gemText(j)) { if (m !== model && isAdmin?.()) { DB.get('settings', 'ai').then(d => d && d.key === key && DB.set('settings', 'ai', { ...d, model: m })).catch(() => {}); DB.get('settings', 'aiStudent').then(d => d && d.key === key && DB.set('settings', 'aiStudent', { ...d, model: m })).catch(() => {}); } GEM_OK = m; return j; }
+      const msg = r.ok ? 'رد فارغ (' + (j.candidates?.[0]?.finishReason || j.promptFeedback?.blockReason || '?') + ')' : (j.error?.message || 'HTTP ' + r.status);
+      if (r.status === 404 || /no longer available|not found|not supported|deprecated|update your code/i.test(msg)) { errs[m] = 'gone'; continue; }
+      errs[m] = msg;
+      if (r.ok || [429, 500, 502, 503, 504].includes(r.status) || /high demand|overloaded|unavailable|try again|resource.?exhausted|quota/i.test(msg)) { busy = true; continue; }
+      throw new Error(msg);
     }
-    if (!busy) break; await wait(3000 * (round + 1));
+    if (!busy) break; await wait(4000 * (round + 1));
   }
-  throw new Error(busy ? 'خدمة الذكاء الاصطناعي مزدحمة الآن عند جوجل. انتظر دقيقة ثم أعد المحاولة.' : last);
+  const det = Object.entries(errs).filter(([, v]) => v !== 'gone').map(([k, v]) => `${k}: ${String(v).slice(0, 90)}`).join(' | ');
+  throw new Error('تعذر الحصول على رد من Gemini. التفاصيل: ' + (det || 'لا يوجد نموذج متاح لهذا المفتاح'));
 }
 async function gemini(prompt, img, mime = 'image/jpeg') {
   S.ai ||= await aiCfg(); const ai = S.ai; if (!ai?.key) throw new Error('هذه الميزة تحتاج مفتاح Gemini: أنشئه مجانًا من aistudio.google.com/apikey ثم الصقه في الإعدادات > الذكاء الاصطناعي');
   const j = await gemCall(ai.key, ai.model, { contents: [{ parts: [{ text: prompt }, ...(img ? [{ inline_data: { mime_type: mime, data: img.split(',')[1] } }] : [])] }], generationConfig: { responseMimeType: 'application/json', temperature: .35 } });
-  return JSON.parse(j.candidates[0].content.parts[0].text);
+  return gemJSON(j);
 }
 A.aiGenOpen = () => { if (!isAdmin()) return toast('التوليد الذكي متاح للمدير'); openModal(`<h2>${ico('wand', 'style="width:26px;vertical-align:middle"')} توليد أسئلة بالذكاء الاصطناعي</h2><p class="muted small" style="margin:8px 0">الصق الدرس أو اكتب الموضوع، وسأقترح أسئلة متنوعة تراجعها قبل الحفظ.</p><textarea class="in" id="ai-src" style="min-height:160px" placeholder="الصق نص الدرس هنا"></textarea><div class="grid g2" style="margin-top:10px"><label class="f">عدد الأسئلة<input class="in" id="ai-n" type="number" value="8" min="1" max="30"></label><label class="f">المستوى<select class="in" id="ai-lv"><option>متوسط</option><option>سهل</option><option>متقدم</option></select></label></div><p id="ai-st" class="small muted" style="margin-top:8px"></p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="close">إلغاء</button><button class="btn acc" data-a="aiGen">${ico('spark')} ولّد الأسئلة</button></div>`, true); };
 A.aiGen = async el => {
@@ -2371,7 +2389,7 @@ ${ctx}
 أعد JSON فقط بهذا الشكل:
 {"transcript":"اكتب ما قاله حرفيًا بما في ذلك أأأ وإممم والتكرار","fillers":0,"fillerExamples":["أأأ"],"stutters":0,"stutterExamples":["تـ تـ تسكن"],"thinkingPauses":0,"pauseTimes":["0:12"],"repetitions":0,"inserted":["كلمة مضافة"],"omitted":["كلمة محذوفة"],"substituted":[["الصحيح","المقروء"]],"selfCorrections":0,"coverage":100,"wordsPerMinute":0,"criteria":{"pronunciation":0,"fluency":0,"expression":0,"language":0,"confidence":0,"${task.mode === 'passage' ? 'accuracy' : 'content'}":0},"score":0,"verdict":"ممتاز|جيد جدًا|جيد|متوسط|ضعيف","studentNote":"ملاحظة للطالب بالعربية: نقطة قوة ثم ما يحسنه بالتحديد مع أمثلة مما قاله، بأسلوب مشجع في 3 جمل","teacherNote":"ملاحظة تشخيصية مختصرة للمعلمة تذكر الأعداد والأمثلة"}
 كل الدرجات من 100.` }, { inline_data: { mime_type: 'audio/wav', data: wav.split(',')[1] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: .2 } });
-  const o = JSON.parse(j.candidates[0].content.parts[0].text);
+  const o = gemJSON(j);
   return { score: Math.round(+o.score || 0), criteria: o.criteria || {}, fillers: +o.fillers || 0, fillerExamples: o.fillerExamples || [], stutters: +o.stutters || 0, repetitions: +o.repetitions || 0, pauses: +o.thinkingPauses || 0, wpm: +o.wordsPerMinute || 0, transcript: o.transcript || '', verdict: o.verdict || '', studentNote: o.studentNote || '', teacherNote: o.teacherNote || '', details: { inserted: o.inserted || [], omitted: o.omitted || [], substituted: o.substituted || [], repeated: o.stutterExamples || [], selfFix: +o.selfCorrections || 0, coverage: o.coverage ?? null, pauseTimes: o.pauseTimes || [] }, source: 'ai' };
 }
 async function evaluateRecording(blob, task, transcript) {

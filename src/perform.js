@@ -134,7 +134,7 @@ ${ctx}
 أعد JSON فقط بهذا الشكل:
 {"transcript":"اكتب ما قاله حرفيًا بما في ذلك أأأ وإممم والتكرار","fillers":0,"fillerExamples":["أأأ"],"stutters":0,"stutterExamples":["تـ تـ تسكن"],"thinkingPauses":0,"pauseTimes":["0:12"],"repetitions":0,"inserted":["كلمة مضافة"],"omitted":["كلمة محذوفة"],"substituted":[["الصحيح","المقروء"]],"selfCorrections":0,"coverage":100,"wordsPerMinute":0,"criteria":{"pronunciation":0,"fluency":0,"expression":0,"language":0,"confidence":0,"${task.mode === 'passage' ? 'accuracy' : 'content'}":0},"score":0,"verdict":"ممتاز|جيد جدًا|جيد|متوسط|ضعيف","studentNote":"ملاحظة للطالب بالعربية: نقطة قوة ثم ما يحسنه بالتحديد مع أمثلة مما قاله، بأسلوب مشجع في 3 جمل","teacherNote":"ملاحظة تشخيصية مختصرة للمعلمة تذكر الأعداد والأمثلة"}
 كل الدرجات من 100.` }, { inline_data: { mime_type: 'audio/wav', data: wav.split(',')[1] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: .2 } });
-  const o = JSON.parse(j.candidates[0].content.parts[0].text);
+  const o = gemJSON(j);
   return { score: Math.round(+o.score || 0), criteria: o.criteria || {}, fillers: +o.fillers || 0, fillerExamples: o.fillerExamples || [], stutters: +o.stutters || 0, repetitions: +o.repetitions || 0, pauses: +o.thinkingPauses || 0, wpm: +o.wordsPerMinute || 0, transcript: o.transcript || '', verdict: o.verdict || '', studentNote: o.studentNote || '', teacherNote: o.teacherNote || '', details: { inserted: o.inserted || [], omitted: o.omitted || [], substituted: o.substituted || [], repeated: o.stutterExamples || [], selfFix: +o.selfCorrections || 0, coverage: o.coverage ?? null, pauseTimes: o.pauseTimes || [] }, source: 'ai' };
 }
 async function evaluateRecording(blob, task, transcript) {
