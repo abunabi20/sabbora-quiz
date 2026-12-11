@@ -1406,7 +1406,7 @@ A.edSave = async el => {
 const GEM_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
 let GEM_OK = null;
 const gemText = j => (j?.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
-const gemJSON = j => { let t = gemText(j).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''); try { return JSON.parse(t); } catch { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1)); throw new Error('رد الذكاء الاصطناعي غير مكتمل، أعد المحاولة'); } };
+const gemJSON = j => { let t = gemText(j).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''); try { return JSON.parse(t); } catch { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) try { return JSON.parse(t.slice(a, b + 1)); } catch {} throw new Error('رد الذكاء الاصطناعي غير مكتمل، أعد المحاولة'); } };
 let GEM_LIST = null;
 async function gemModels(key) {
   if (GEM_LIST) return GEM_LIST;
@@ -1429,11 +1429,12 @@ async function gemCall(key, model, body) {
       let r, j;
       try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); j = await r.json().catch(() => ({})); }
       catch (e) { errs[m] = 'تعذر الاتصال'; busy = true; continue; }
-      if (r.ok && gemText(j)) { if (m !== model && isAdmin?.()) { DB.get('settings', 'ai').then(d => d && d.key === key && DB.set('settings', 'ai', { ...d, model: m })).catch(() => {}); DB.get('settings', 'aiStudent').then(d => d && d.key === key && DB.set('settings', 'aiStudent', { ...d, model: m })).catch(() => {}); } GEM_OK = m; return j; }
-      const msg = r.ok ? 'رد فارغ (' + (j.candidates?.[0]?.finishReason || j.promptFeedback?.blockReason || '?') + ')' : (j.error?.message || 'HTTP ' + r.status);
+      let bad = false; if (r.ok && gemText(j) && body.generationConfig?.responseMimeType === 'application/json') { try { gemJSON(j); } catch { bad = true; } }
+      if (r.ok && gemText(j) && !bad) { if (m !== model && isAdmin?.()) { DB.get('settings', 'ai').then(d => d && d.key === key && DB.set('settings', 'ai', { ...d, model: m })).catch(() => {}); DB.get('settings', 'aiStudent').then(d => d && d.key === key && DB.set('settings', 'aiStudent', { ...d, model: m })).catch(() => {}); } GEM_OK = m; return j; }
+      const msg = bad ? 'رد غير صالح' : r.ok ? 'رد فارغ (' + (j.candidates?.[0]?.finishReason || j.promptFeedback?.blockReason || '?') + ')' : (j.error?.message || 'HTTP ' + r.status);
       if (r.status === 404 || /no longer available|not found|not supported|deprecated|update your code/i.test(msg)) { errs[m] = 'gone'; continue; }
       errs[m] = msg;
-      if (r.ok || [429, 500, 502, 503, 504].includes(r.status) || /high demand|overloaded|unavailable|try again|resource.?exhausted|quota/i.test(msg)) { busy = true; continue; }
+      if (bad || r.ok || [429, 500, 502, 503, 504].includes(r.status) || /high demand|overloaded|unavailable|try again|resource.?exhausted|quota/i.test(msg)) { busy = true; continue; }
       throw new Error(msg);
     }
     if (!busy) break; await wait(4000 * (round + 1));
