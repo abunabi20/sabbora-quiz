@@ -178,9 +178,10 @@ service cloud.firestore {
           isAdmin()
        || (isDelegate() && request.resource.data.kind == 'msg')
        || (hasProfile() && request.resource.data.to == 'admin' && request.resource.data.kind == 'msg'));
-      allow update: if signedIn()
+      allow update: if (signedIn()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
-        && request.resource.data.readBy.toSet().difference(resource.data.readBy.toSet()) == [request.auth.uid].toSet();
+        && request.resource.data.readBy.toSet().difference(resource.data.readBy.toSet()) == [request.auth.uid].toSet())
+        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['doneBy']));
       allow delete: if isAdmin() || (signedIn() && resource.data.from == request.auth.uid);
     }
   }
