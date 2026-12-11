@@ -114,7 +114,7 @@ const BOOK = `<svg class="big book" viewBox="0 0 350 250" role="img" aria-label=
 function navItems() {
   const pend = pendingReviews().length, appr = S.quizzes.filter(q => q.status === 'pending').length, unread = unreadCount();
   if (S.me.role === 'student') return [['dash', 'home', 'الرئيسية'], ['tlist', 'spark', 'التدريب', (S.lessons || []).filter(l => !myPrac(l.id)).length], ['nafes', 'chart', 'نافس'], ['myperf', 'mic', 'الإلقاء', (S.tasks || []).filter(t => t.status !== 'closed' && (!myPerf(t.id) || myPerf(t.id).needsRetry)).length], ['myres', 'chart', 'نتائجي'], ['msgs', 'msg', 'الرسائل', unread], ['mycerts', 'cert', 'شهاداتي']];
-  const it = [['dash', 'home', 'الرئيسية'], ['quizzes', 'quiz', 'الاختبارات'], ['lessons', 'spark', 'التدريب'], ['nafes', 'chart', 'نافس'], ['review', 'review', 'المراجعة', pend], ['perform', 'mic', 'الإلقاء'], ['reports', 'chart', 'التقارير'], ['students', 'users', 'الطلاب'], ['msgs', 'msg', 'الرسائل', unread]];
+  const it = [['dash', 'home', 'الرئيسية'], ['quizzes', 'quiz', 'الاختبارات'], ['omr', 'check', 'التصحيح الورقي'], ['lessons', 'spark', 'التدريب'], ['nafes', 'chart', 'نافس'], ['review', 'review', 'المراجعة', pend], ['perform', 'mic', 'الإلقاء'], ['reports', 'chart', 'التقارير'], ['students', 'users', 'الطلاب'], ['msgs', 'msg', 'الرسائل', unread]];
   if (isAdmin()) it.splice(2, 0, ['approvals', 'shield', 'الاعتمادات', appr]), it.push(['certs', 'cert', 'الشهادات'], ['classes', 'class', 'الفصول'], ['delegates', 'users', 'المفوضون', S.users.filter(u => u.role === 'pending_delegate').length], ['settings', 'gear', 'الإعدادات']);
   return it;
 }

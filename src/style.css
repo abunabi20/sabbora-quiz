@@ -481,3 +481,12 @@ body.pubmode{background:#f6f3fb}
 @media print{.nf-top,.nf-tabs,.nf-foot{display:none!important}body.pubmode{background:#fff}.nf-main{padding:0}.nf-pass{position:static;max-height:none}}
 .nf-main .ltabs button,.nf-pub .ltabs button{white-space:nowrap;min-width:auto}
 .nf-k b{font-size:clamp(18px,2.2vw,24px)}
+
+/* paper grading */
+.pggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.pgr{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:var(--surface2,#f7eff3)}
+.pgr .n{min-width:26px;font-weight:700;text-align:center}.pgr .m{font-size:12px;margin-inline-start:auto;color:var(--muted,#777)}
+.pgr.ok{background:#e4f5ec}.pgr.bad{background:#fdecec}.pgr.ok .m{color:#2f8f6c;font-weight:700}.pgr.bad .m{color:#c0392b;font-weight:700}
+.pgb{width:38px;height:38px;border-radius:50%;border:1.5px solid #9a8a92;background:#fff;font:inherit;font-weight:700;cursor:pointer;color:#555}
+.pgb.on{background:#3b3b3b;color:#fff;border-color:#3b3b3b}.pgr .pgb.key{box-shadow:0 0 0 2px #5fb38c}
+.pgscore{text-align:center;background:var(--brand,#c2417a);color:#fff;border-radius:16px;padding:8px 16px}.pgscore b{font-size:28px;display:block;line-height:1.1}.pgscore span{font-size:12px}

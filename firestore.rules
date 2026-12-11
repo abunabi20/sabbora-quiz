@@ -170,6 +170,18 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    match /paperRes/{rid} {
+      allow read: if isAdmin() || (isDelegate() && resource.data.by == request.auth.uid);
+      allow create: if isStaff() && request.resource.data.by == request.auth.uid;
+      allow update: if isStaff() && request.resource.data.by == request.auth.uid && (isAdmin() || resource.data.by == request.auth.uid);
+      allow delete: if isAdmin() || (isDelegate() && resource.data.by == request.auth.uid);
+    }
+    match /paperKeys/{kid} {
+      allow read: if isAdmin() || (isDelegate() && resource.data.by == request.auth.uid);
+      allow create: if isStaff() && request.resource.data.by == request.auth.uid;
+      allow update: if isStaff() && request.resource.data.by == request.auth.uid && (isAdmin() || resource.data.by == request.auth.uid);
+      allow delete: if isAdmin() || (isDelegate() && resource.data.by == request.auth.uid);
+    }
     match /messages/{mid} {
       allow read: if isAdmin()
         || (signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid))
