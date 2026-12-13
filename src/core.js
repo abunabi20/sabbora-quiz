@@ -150,6 +150,9 @@ const QT = {
 };
 
 /* split editor question into public part + key part */
+/* Firestore rejects nested arrays and undefined values: flatten and clean before saving */
+const fsSafe = v => Array.isArray(v) ? v.flat(Infinity).filter(x => x !== undefined).map(fsSafe) : v && typeof v === 'object' && v.constructor === Object ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => [k, fsSafe(x)])) : v;
+const strs = v => (Array.isArray(v) ? v.flat(Infinity) : [v]).filter(x => x != null && x !== '').map(x => typeof x === 'object' ? String(x.t ?? x.text ?? Object.values(x)[0] ?? '') : String(x));
 const blanksOf = k => (k?.blanks || []).map(b => Array.isArray(b) ? b : String(b).split('|').map(s => s.trim()).filter(Boolean));
 function splitQ(q) {
   const base = { id: q.id, type: q.type, text: q.text || '', points: q.type === 'passage' ? 0 : (+q.points || 1), tag: q.tag || '', img: q.img || '' };
@@ -178,7 +181,7 @@ function splitQ(q) {
     case 'order': { const items = (q.items || []).filter(i => i.t.trim()); pub.items = shuffle(items.map(i => ({ id: i.id, t: i.t })), hashStr(q.id) + 3); key.order = items.map(i => i.id); break; }
     case 'numeric': key.value = +q.value || 0; key.tol = +q.tol || 0; pub.unit = q.unit || ''; break;
   }
-  return { pub: { ...base, ...pub }, key };
+  return { pub: fsSafe({ ...base, ...pub }), key: fsSafe(key) };
 }
 function joinQ(p, k = {}) {
   const q = { ...clone(p) };
@@ -349,7 +352,7 @@ async function makeFirebase() {
   const b = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
   const [ap, au, fs] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-auth.js'), import(b + 'firebase-firestore.js')]);
   let creator; const app = ap.initializeApp(FIREBASE_CONFIG); const auth = au.getAuth(app); const db = fs.getFirestore(app);
-  const cl = d => { const v = JSON.parse(JSON.stringify(d)); delete v.id; return v; };
+  const cl = d => { const v = fsSafe(JSON.parse(JSON.stringify(d))); delete v.id; return v; };
   const q = (c, f) => f?.length ? fs.query(fs.collection(db, c), ...f.map(x => fs.where(...x))) : fs.collection(db, c);
   const map = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
   DB = {

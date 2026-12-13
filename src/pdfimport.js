@@ -96,10 +96,10 @@ async function pdfOCR(pdf, st) {
 const fileB64 = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
 function aiToQ(x) {
   const q = newQ(QT[x.type] && x.type !== 'passage' ? x.type : (x.type === 'passage' ? 'passage' : 'short')); q.text = x.text || ''; q.tag = x.tag || '';
-  if (x.choices?.length) q.choices = x.choices.map(c => ({ id: rid(4), t: String(c.t ?? c), ok: !!c.ok }));
+  if (Array.isArray(x.choices) && x.choices.length) q.choices = x.choices.map(c => ({ id: rid(4), t: strs(c?.t ?? c)[0] || '', ok: !!c?.ok }));
   if (q.type === 'tf') q.correct = String(x.answer) === 'false' ? 'false' : 'true';
-  if (x.accepted) q.accepted = x.accepted.length ? x.accepted : ['']; if (x.pairs) q.pairs = x.pairs.map(p => ({ id: rid(4), l: p.l, r: p.r }));
-  if (x.items) q.items = x.items.map(t => ({ id: rid(4), t })); if (x.model) q.model = x.model; if (x.keywords) q.keywords = x.keywords;
+  if (x.accepted) { const a = strs(x.accepted); q.accepted = a.length ? a : ['']; } if (Array.isArray(x.pairs)) q.pairs = x.pairs.map(p => ({ id: rid(4), l: strs(p?.l ?? p?.[0])[0] || '', r: strs(p?.r ?? p?.[1])[0] || '' }));
+  if (x.items) q.items = strs(x.items).map(t => ({ id: rid(4), t })); if (x.model) q.model = strs(x.model).join(' '); if (x.keywords) q.keywords = strs(x.keywords);
   if (x.points) q.points = +x.points || q.points; if (q.type === 'essay' && !x.points) q.points = 5; if (q.type === 'numeric') { q.value = +x.value || 0; q.tol = +x.tol || 0; }
   return q;
 }
