@@ -48,7 +48,7 @@ async function seedDemo() {
       case 'multi': return ok ? k.correct : k.correct.slice(0, 1).concat(['c']);
       case 'short': return ok ? (r() < .6 ? k.accepted[0] : (shortAlt[k.accepted[0]] || k.accepted)[Math.floor(r() * 3)]) : (shortAlt[k.accepted[0]] || ['لا أعرف'])[3] || 'مستطيل';
       case 'match': return Object.fromEntries(Object.entries(k.pairs).map(([l, rr], i) => [l, ok || i ? rr : q.right[0].id]));
-      case 'fill': return ok ? k.blanks.map(b => b[0]) : [k.blanks[0][0], '1940'];
+      case 'fill': return ok ? blanksOf(k).map(b => b[0]) : [blanksOf(k)[0][0], '1940'];
       case 'order': return ok ? k.order : [k.order[1], k.order[0], ...k.order.slice(2)];
       case 'numeric': return ok ? String(k.value) : String(k.value + 2);
       case 'essay': return lv > .8 ? 'رؤية 2030 مهمة لأنها تنوع الاقتصاد وتقلل الاعتماد على النفط وتهتم بالسياحة وتمكين الشباب' : 'الرؤية مهمة للوطن وتطوره في المستقبل';

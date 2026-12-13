@@ -659,6 +659,7 @@ const QT = {
 };
 
 /* split editor question into public part + key part */
+const blanksOf = k => (k?.blanks || []).map(b => Array.isArray(b) ? b : String(b).split('|').map(s => s.trim()).filter(Boolean));
 function splitQ(q) {
   const base = { id: q.id, type: q.type, text: q.text || '', points: q.type === 'passage' ? 0 : (+q.points || 1), tag: q.tag || '', img: q.img || '' };
   let pub = {}, key = {};
@@ -675,7 +676,7 @@ function splitQ(q) {
       const parts = [], blanks = []; const re = /\[\[(.+?)\]\]/g; let last = 0, m;
       while ((m = re.exec(q.text || ''))) { parts.push((q.text || '').slice(last, m.index)); blanks.push(m[1].split('|').map(s => s.trim()).filter(Boolean)); last = re.lastIndex; }
       parts.push((q.text || '').slice(last));
-      base.text = (q.text || '').replace(re, '_____'); pub.parts = parts; key.blanks = blanks; key.source = q.text; break;
+      base.text = (q.text || '').replace(re, '_____'); pub.parts = parts; key.blanks = blanks.map(b => b.join('|')); key.source = q.text; break;
     }
     case 'match': {
       const pairs = (q.pairs || []).filter(p => p.l.trim() && p.r.trim());
@@ -738,7 +739,7 @@ function grade(q, k, a) {
     case 'match': { const ks = Object.keys(k.pairs || {}); const ok = ks.filter(l => a?.[l] === k.pairs[l]).length; const f = ks.length ? ok / ks.length : 0; return R(f, f >= 1 ? 'correct' : f <= 0 ? 'wrong' : 'partial'); }
     case 'order': { const o = k.order || []; const g = a?.length ? a : null; if (!g) return R(0, 'wrong', 1, { empty: true }); const ok = o.filter((id, i) => g[i] === id).length; const f = o.length ? ok / o.length : 0; return R(f, f >= 1 ? 'correct' : f <= 0 ? 'wrong' : 'partial'); }
     case 'fill': {
-      const bl = k.blanks || []; let sure = 0, unsure = 0; const per = bl.map((alts, i) => { const s = Math.max(0, ...alts.map(t => textSim(a?.[i] || '', t))); if (s >= HI) sure++; else if (s >= .6) unsure++; return s; });
+      const bl = blanksOf(k); let sure = 0, unsure = 0; const per = bl.map((alts, i) => { const s = Math.max(0, ...alts.map(t => textSim(a?.[i] || '', t))); if (s >= HI) sure++; else if (s >= .6) unsure++; return s; });
       const n = bl.length || 1; if (unsure) return R(0, 'review', r1(avg(per)), { suggest: r1(max * (sure + unsure * .5) / n), per });
       const f = sure / n; return R(f, f >= 1 ? 'correct' : f <= 0 ? 'wrong' : 'partial', 1, { per });
     }
@@ -791,7 +792,7 @@ const keyText = (q, k) => {
     case 'short': return (k.accepted || []).join(' / ') + (k.keywords?.length ? ` (كلمات مفتاحية: ${k.keywords.join('، ')})` : '');
     case 'essay': return k.model || (k.keywords || []).join('، ');
     case 'photo': return k.model || 'يقيّمه المعلم';
-    case 'fill': return (k.blanks || []).map(b => b.join(' / ')).join(' | ');
+    case 'fill': return blanksOf(k).map(b => b.join(' / ')).join(' | ');
     case 'match': return q.left.map(l => `${l.t} ← ${q.right.find(r => r.id === k.pairs?.[l.id])?.t}`).join('، ');
     case 'order': return (k.order || []).map(id => q.items.find(i => i.id === id)?.t).join(' ← ');
     case 'numeric': return `${k.value}${k.tol ? ' ± ' + k.tol : ''} ${q.unit || ''}`;
@@ -3651,7 +3652,7 @@ function paperHTML(q, key, withKey) {
     const k = key?.answers?.[x.id];
     if (x.type === 'passage') return `<div class="pq ppass"><div class="pt">اقرأ النص الآتي ثم أجب عن الأسئلة التي تليه:</div><p>${esc(x.text)}</p></div>`;
     n++; let inner = '';
-    const head = `<div class="ph"><span class="pn">${AR_N(n)}</span><div class="ptx">${x.type === 'fill' ? (x.parts || [x.text]).map((p, i, a) => esc(p) + (i < a.length - 1 ? '<span class="blank-l">' + (withKey ? esc((k?.blanks?.[i] || [])[0] || '') : '') + '</span>' : '')).join('') : esc(x.text)}${x.type === 'tf' ? ' <span class="tfp">(' + (withKey ? (k?.correct === 'true' ? ' ✓ ' : ' ✗ ') : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;') + ')</span>' : ''}</div><span class="pp">${AR_N(x.points)} ${x.points == 1 ? 'درجة' : 'درجات'}</span></div>`;
+    const head = `<div class="ph"><span class="pn">${AR_N(n)}</span><div class="ptx">${x.type === 'fill' ? (x.parts || [x.text]).map((p, i, a) => esc(p) + (i < a.length - 1 ? '<span class="blank-l">' + (withKey ? esc((blanksOf(k)[i] || [])[0] || '') : '') + '</span>' : '')).join('') : esc(x.text)}${x.type === 'tf' ? ' <span class="tfp">(' + (withKey ? (k?.correct === 'true' ? ' ✓ ' : ' ✗ ') : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;') + ')</span>' : ''}</div><span class="pp">${AR_N(x.points)} ${x.points == 1 ? 'درجة' : 'درجات'}</span></div>`;
     const img = x.img ? `<img src="${esc(x.img)}" class="pimg" alt="">` : '';
     switch (x.type) {
       case 'mcq': case 'multi': { const ok = x.type === 'mcq' ? [k?.correct] : (k?.correct || []); inner = `${x.type === 'multi' ? '<div class="phint">اختر كل الإجابات الصحيحة</div>' : ''}<div class="pch ${x.choices.some(c => c.t.length > 28) ? 'one' : ''}">${x.choices.map((c, j) => `<div class="${withKey && ok.includes(c.id) ? 'on' : ''}"><b>${LET[j]}</b>${esc(c.t)}</div>`).join('')}</div>`; break; }
@@ -4113,7 +4114,7 @@ async function seedDemo() {
       case 'multi': return ok ? k.correct : k.correct.slice(0, 1).concat(['c']);
       case 'short': return ok ? (r() < .6 ? k.accepted[0] : (shortAlt[k.accepted[0]] || k.accepted)[Math.floor(r() * 3)]) : (shortAlt[k.accepted[0]] || ['لا أعرف'])[3] || 'مستطيل';
       case 'match': return Object.fromEntries(Object.entries(k.pairs).map(([l, rr], i) => [l, ok || i ? rr : q.right[0].id]));
-      case 'fill': return ok ? k.blanks.map(b => b[0]) : [k.blanks[0][0], '1940'];
+      case 'fill': return ok ? blanksOf(k).map(b => b[0]) : [blanksOf(k)[0][0], '1940'];
       case 'order': return ok ? k.order : [k.order[1], k.order[0], ...k.order.slice(2)];
       case 'numeric': return ok ? String(k.value) : String(k.value + 2);
       case 'essay': return lv > .8 ? 'رؤية 2030 مهمة لأنها تنوع الاقتصاد وتقلل الاعتماد على النفط وتهتم بالسياحة وتمكين الشباب' : 'الرؤية مهمة للوطن وتطوره في المستقبل';

@@ -150,6 +150,7 @@ const QT = {
 };
 
 /* split editor question into public part + key part */
+const blanksOf = k => (k?.blanks || []).map(b => Array.isArray(b) ? b : String(b).split('|').map(s => s.trim()).filter(Boolean));
 function splitQ(q) {
   const base = { id: q.id, type: q.type, text: q.text || '', points: q.type === 'passage' ? 0 : (+q.points || 1), tag: q.tag || '', img: q.img || '' };
   let pub = {}, key = {};
@@ -166,7 +167,7 @@ function splitQ(q) {
       const parts = [], blanks = []; const re = /\[\[(.+?)\]\]/g; let last = 0, m;
       while ((m = re.exec(q.text || ''))) { parts.push((q.text || '').slice(last, m.index)); blanks.push(m[1].split('|').map(s => s.trim()).filter(Boolean)); last = re.lastIndex; }
       parts.push((q.text || '').slice(last));
-      base.text = (q.text || '').replace(re, '_____'); pub.parts = parts; key.blanks = blanks; key.source = q.text; break;
+      base.text = (q.text || '').replace(re, '_____'); pub.parts = parts; key.blanks = blanks.map(b => b.join('|')); key.source = q.text; break;
     }
     case 'match': {
       const pairs = (q.pairs || []).filter(p => p.l.trim() && p.r.trim());
@@ -229,7 +230,7 @@ function grade(q, k, a) {
     case 'match': { const ks = Object.keys(k.pairs || {}); const ok = ks.filter(l => a?.[l] === k.pairs[l]).length; const f = ks.length ? ok / ks.length : 0; return R(f, f >= 1 ? 'correct' : f <= 0 ? 'wrong' : 'partial'); }
     case 'order': { const o = k.order || []; const g = a?.length ? a : null; if (!g) return R(0, 'wrong', 1, { empty: true }); const ok = o.filter((id, i) => g[i] === id).length; const f = o.length ? ok / o.length : 0; return R(f, f >= 1 ? 'correct' : f <= 0 ? 'wrong' : 'partial'); }
     case 'fill': {
-      const bl = k.blanks || []; let sure = 0, unsure = 0; const per = bl.map((alts, i) => { const s = Math.max(0, ...alts.map(t => textSim(a?.[i] || '', t))); if (s >= HI) sure++; else if (s >= .6) unsure++; return s; });
+      const bl = blanksOf(k); let sure = 0, unsure = 0; const per = bl.map((alts, i) => { const s = Math.max(0, ...alts.map(t => textSim(a?.[i] || '', t))); if (s >= HI) sure++; else if (s >= .6) unsure++; return s; });
       const n = bl.length || 1; if (unsure) return R(0, 'review', r1(avg(per)), { suggest: r1(max * (sure + unsure * .5) / n), per });
       const f = sure / n; return R(f, f >= 1 ? 'correct' : f <= 0 ? 'wrong' : 'partial', 1, { per });
     }
@@ -282,7 +283,7 @@ const keyText = (q, k) => {
     case 'short': return (k.accepted || []).join(' / ') + (k.keywords?.length ? ` (كلمات مفتاحية: ${k.keywords.join('، ')})` : '');
     case 'essay': return k.model || (k.keywords || []).join('، ');
     case 'photo': return k.model || 'يقيّمه المعلم';
-    case 'fill': return (k.blanks || []).map(b => b.join(' / ')).join(' | ');
+    case 'fill': return blanksOf(k).map(b => b.join(' / ')).join(' | ');
     case 'match': return q.left.map(l => `${l.t} ← ${q.right.find(r => r.id === k.pairs?.[l.id])?.t}`).join('، ');
     case 'order': return (k.order || []).map(id => q.items.find(i => i.id === id)?.t).join(' ← ');
     case 'numeric': return `${k.value}${k.tol ? ' ± ' + k.tol : ''} ${q.unit || ''}`;
