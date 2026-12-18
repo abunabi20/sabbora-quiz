@@ -176,6 +176,9 @@ service cloud.firestore {
       allow update: if isStaff() && request.resource.data.by == request.auth.uid && (isAdmin() || resource.data.by == request.auth.uid);
       allow delete: if isAdmin() || (isDelegate() && resource.data.by == request.auth.uid);
     }
+    match /finalExams/{fid} {
+      allow read, write: if isAdmin();
+    }
     match /paperKeys/{kid} {
       allow read: if isAdmin() || (isDelegate() && resource.data.by == request.auth.uid);
       allow create: if isStaff() && request.resource.data.by == request.auth.uid;

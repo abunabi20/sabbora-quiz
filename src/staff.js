@@ -40,11 +40,11 @@ FORMS.bulkClasses = async () => { const names = $('#bc').value.split('\n').map(s
 
 /* ---------------- quizzes list ---------------- */
 VIEWS.quizzes = () => {
-  const f = S.p.f || 'all'; const list = S.quizzes.filter(q => f === 'all' || q.status === f);
-  const tabs = [['all', 'الكل'], ['published', 'المنشورة'], ['pending', 'بانتظار الاعتماد'], ['draft', 'المسودات'], ['rejected', 'المعادة'], ['closed', 'المغلقة']];
+  const f = S.p.f === 'finals' && !isAdmin() ? 'all' : (S.p.f || 'all'); const list = S.quizzes.filter(q => f === 'all' || q.status === f);
+  const tabs = [['all', 'الكل'], ['published', 'المنشورة'], ['pending', 'بانتظار الاعتماد'], ['draft', 'المسودات'], ['rejected', 'المعادة'], ['closed', 'المغلقة'], ...(isAdmin() ? [['finals', 'الاختبارات النهائية']] : [])];
   return `<div class="top"><div class="t"><h1>الاختبارات</h1><p class="muted">${S.quizzes.length} اختبار</p></div><button class="btn" data-a="newQuiz">${ico('plus')} اختبار جديد</button></div>
   <div class="tabs" style="margin-bottom:18px">${tabs.map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-a="go" data-v="quizzes" data-f="${k}">${l}</button>`).join('')}</div>
-  ${list.length ? `<div class="grid g2">${list.map(quizCard).join('')}</div>` : empty('لا توجد اختبارات هنا. ابدأ بإنشاء أول اختبار')}`;
+  ${f === 'finals' ? feView() : list.length ? `<div class="grid g2">${list.map(quizCard).join('')}</div>` : empty('لا توجد اختبارات هنا. ابدأ بإنشاء أول اختبار')}`;
 };
 function quizCard(q) {
   const res = quizResults(q.id), aud = quizAudience(q), pend = res.reduce((x, r) => x + r.ev.pending, 0); const mine = q.createdBy === S.user.uid;
